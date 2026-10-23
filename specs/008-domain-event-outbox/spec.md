@@ -171,3 +171,9 @@ An operator reads the state of the outbox in the metrics. The system removes old
 - The retention interval of 7 days is sufficient for this stage.
 - The title of a meeting is not personal data, so the changed facts can contain it.
 - The existing metrics stay. The new metrics extend them.
+
+## Delivery-order correction
+
+[Specification 009](../009-ordered-outbox-delivery/spec.md) records the defect in delivery after a failure.
+It defines terminal blocking, SQL recovery, and one eligible event per Time Slot per poll.
+These rules complete the FR-014 guarantee for one application instance.

@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.jooq.DSLContext;
 import org.jooq.JSONB;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,11 +63,23 @@ class JooqEventOutbox implements EventOutbox {
         }
     }
 
-    /** Returns the pending rows in capture order, locked for this transaction. */
+    /** Returns eligible rows in capture order, with a lock on each selected row. */
     @Transactional
-    List<OutboxMessage> nextPending(int limit) {
+    List<OutboxMessage> nextEligible(int limit) {
+        OutboxEvents earlier = OutboxEvents.OUTBOX_EVENTS.as("earlier");
         return dsl.selectFrom(OutboxEvents.OUTBOX_EVENTS)
                 .where(OutboxEvents.OUTBOX_EVENTS.STATE.eq("PENDING"))
+                .andNotExists(
+                        DSL.selectOne()
+                                .from(earlier)
+                                .where(
+                                        earlier.AGGREGATE_TYPE.eq(
+                                                OutboxEvents.OUTBOX_EVENTS.AGGREGATE_TYPE))
+                                .and(
+                                        earlier.AGGREGATE_ID.eq(
+                                                OutboxEvents.OUTBOX_EVENTS.AGGREGATE_ID))
+                                .and(earlier.ID.lt(OutboxEvents.OUTBOX_EVENTS.ID))
+                                .and(earlier.STATE.in(DSL.inline("PENDING"), DSL.inline("FAILED"))))
                 .orderBy(OutboxEvents.OUTBOX_EVENTS.ID.asc())
                 .limit(limit)
                 .forUpdate()

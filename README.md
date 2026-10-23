@@ -349,7 +349,10 @@ The service exposes three outbox meters:
 | `minidoodle_outbox_failed_total` | failed delivery attempts |
 | `minidoodle_outbox_pending` | events that wait for delivery |
 
-A pending value that does not fall to 0 shows a stuck outbox.
+The pending gauge includes blocked events. The failed counter counts failed attempts.
+Each outbox poll selects at most one eligible event per Time Slot.
+An earlier pending or failed event prevents delivery of its successors. Other Time Slots stay eligible.
+See the [outbox recovery procedure](docs/operations/outbox-recovery.md).
 See [ADR 0002](docs/adr/0002-event-outbox.md) and [specification 008](specs/008-domain-event-outbox/spec.md).
 
 ### Stopping and persistence

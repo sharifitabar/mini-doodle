@@ -85,3 +85,5 @@ Negative:
 - Delivery contract: `specs/008-domain-event-outbox/contracts/delivery-log.md`
 - Migration: `src/main/resources/db/migration/V4__outbox_events.sql`
 - Implementation: `src/main/java/com/minidoodle/calendar/adapter/out/outbox/`
+
+[ADR 0003](0003-ordered-outbox-delivery.md) defines delivery order after a failure and the SQL recovery procedure.
