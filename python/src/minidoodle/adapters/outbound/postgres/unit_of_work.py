@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from psycopg_pool import ConnectionPool
 
 from minidoodle.adapters.outbound.postgres.calendar_directory import PostgresCalendarDirectory
+from minidoodle.adapters.outbound.postgres.meeting_repository import PostgresMeetingRepository
 from minidoodle.adapters.outbound.postgres.slot_repository import PostgresSlotRepository
 from minidoodle.application.ports import Session
 
@@ -21,11 +22,18 @@ class PostgresUnitOfWork:
         with self._pool.connection() as conn, conn.transaction():
             yield _PostgresSession(
                 slots=PostgresSlotRepository(conn),
+                meetings=PostgresMeetingRepository(conn),
                 calendars=PostgresCalendarDirectory(conn),
             )
 
 
 class _PostgresSession:
-    def __init__(self, slots: PostgresSlotRepository, calendars: PostgresCalendarDirectory) -> None:
+    def __init__(
+        self,
+        slots: PostgresSlotRepository,
+        meetings: PostgresMeetingRepository,
+        calendars: PostgresCalendarDirectory,
+    ) -> None:
         self.slots = slots
+        self.meetings = meetings
         self.calendars = calendars

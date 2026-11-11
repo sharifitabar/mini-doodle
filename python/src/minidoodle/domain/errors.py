@@ -27,3 +27,15 @@ class SlotNotFoundError(DomainError):
 
 class SlotOverlapError(DomainError):
     """The slot would overlap another slot in the same calendar."""
+
+
+class InvalidMeetingError(DomainError):
+    """A meeting violates a rule, such as a blank title or a participant without details."""
+
+
+class MeetingConflictError(DomainError):
+    """The slot is not free, already holds a meeting, or a slot change conflicts with a meeting."""
+
+
+class MeetingNotFoundError(DomainError):
+    """The slot holds no meeting."""

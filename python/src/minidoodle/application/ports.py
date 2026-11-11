@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Protocol
 
 from minidoodle.domain.ids import CalendarId, SlotId, UserId
+from minidoodle.domain.meeting import Meeting
 from minidoodle.domain.slot import SlotStatus, TimeSlot
 from minidoodle.domain.time_range import TimeRange
 
@@ -40,12 +41,19 @@ class SlotRepository(Protocol):
     def count(self, query: SlotFilter) -> int: ...
 
 
+class MeetingRepository(Protocol):
+    def insert(self, meeting: Meeting) -> None: ...
+
+    def delete(self, meeting: Meeting) -> None: ...
+
+
 class CalendarDirectory(Protocol):
     def calendar_for(self, user_id: UserId) -> CalendarId | None: ...
 
 
 class Session(Protocol):
     slots: SlotRepository
+    meetings: MeetingRepository
     calendars: CalendarDirectory
 
 

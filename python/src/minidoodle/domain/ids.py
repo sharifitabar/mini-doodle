@@ -19,3 +19,8 @@ class CalendarId:
 @dataclass(frozen=True, slots=True)
 class SlotId:
     value: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class MeetingId:
+    value: UUID

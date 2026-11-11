@@ -7,8 +7,13 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import uuid4
 
-from minidoodle.domain.errors import InvalidSlotError
+from minidoodle.domain.errors import (
+    InvalidSlotError,
+    MeetingConflictError,
+    MeetingNotFoundError,
+)
 from minidoodle.domain.ids import CalendarId, SlotId
+from minidoodle.domain.meeting import Meeting, Participant
 from minidoodle.domain.time_range import TimeRange
 
 
@@ -37,6 +42,7 @@ class TimeSlot:
     status: SlotStatus
     created_at: datetime
     updated_at: datetime
+    meeting: Meeting | None = None
 
     @classmethod
     def create(
@@ -80,3 +86,49 @@ class TimeSlot:
         _validate(new_range, now, limits)
         self.time_range = new_range
         self.updated_at = now
+
+    def book(
+        self,
+        *,
+        title: str | None,
+        description: str | None,
+        participants: list[Participant] | None,
+        now: datetime,
+    ) -> Meeting:
+        """Books a meeting on a free slot that holds none. The slot becomes BUSY."""
+        if self.meeting is not None or self.status is not SlotStatus.FREE:
+            raise MeetingConflictError("Slot is not available for booking")
+        if self.time_range.start <= now:
+            raise InvalidSlotError("A slot that starts in the past cannot be booked")
+        meeting = Meeting.create(
+            slot_id=self.id,
+            title=title,
+            description=description,
+            participants=participants,
+            now=now,
+        )
+        self.meeting = meeting
+        self.status = SlotStatus.BUSY
+        self.updated_at = now
+        return meeting
+
+    def require_meeting(self) -> Meeting:
+        if self.meeting is None:
+            raise MeetingNotFoundError(f"No meeting on slot {self.id.value}")
+        return self.meeting
+
+    def cancel_meeting(self, now: datetime) -> Meeting:
+        """Removes the meeting and returns the slot to FREE."""
+        cancelled = self.require_meeting()
+        self.meeting = None
+        self.status = SlotStatus.FREE
+        self.updated_at = now
+        return cancelled
+
+    def ensure_editable(self) -> None:
+        if self.meeting is not None:
+            raise MeetingConflictError("Slot has a meeting; cancel it before updating the slot")
+
+    def ensure_deletable(self) -> None:
+        if self.meeting is not None:
+            raise MeetingConflictError("Slot has a meeting; cancel it before deleting the slot")

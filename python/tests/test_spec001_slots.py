@@ -202,3 +202,12 @@ def test_list_rejects_reversed_window(client, alice):
     response = client.get(SLOTS, params={"from": future(2), "to": future(1)}, headers=alice.headers)
     assert response.status_code == 400
     assert response.json()["type"].endswith("/invalid-time-frame")
+
+
+def new_slot_for(client, caller, days=7) -> str:
+    """Creates a free slot far enough ahead for concurrency tests and returns its id."""
+    response = client.post(
+        SLOTS, json={"startAt": future(days), "durationMinutes": 60}, headers=caller.headers
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["id"]

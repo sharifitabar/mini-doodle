@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 from minidoodle.domain.slot import SlotStatus, TimeSlot
 
@@ -66,3 +66,56 @@ class SlotPageResponse(BaseModel):
     limit: int
     offset: int
     total: int
+
+
+class ParticipantRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, max_length=100)
+    email: str | None = Field(default=None, max_length=254)
+
+
+class BookMeetingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    participants: list[ParticipantRequest] = Field(min_length=1, max_length=100)
+
+
+class ParticipantResponse(BaseModel):
+    """A participant as recorded. Absent details are omitted, not sent as null."""
+
+    name: str | None = None
+    email: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_missing(self, handler):
+        return {key: value for key, value in handler(self).items() if value is not None}
+
+
+class MeetingResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    slot_id: UUID = Field(serialization_alias="slotId")
+    title: str
+    description: str | None
+    participants: list[ParticipantResponse]
+    start_at: datetime = Field(serialization_alias="startAt")
+    end_at: datetime = Field(serialization_alias="endAt")
+    created_at: datetime = Field(serialization_alias="createdAt")
+    updated_at: datetime = Field(serialization_alias="updatedAt")
+
+    @classmethod
+    def from_domain(cls, slot: TimeSlot) -> MeetingResponse:
+        meeting = slot.require_meeting()
+        return cls(
+            slot_id=slot.id.value,
+            title=meeting.title,
+            description=meeting.description,
+            participants=[ParticipantResponse(name=p.name, email=p.email) for p in meeting.participants],
+            start_at=slot.time_range.start,
+            end_at=slot.time_range.end,
+            created_at=meeting.created_at,
+            updated_at=meeting.updated_at,
+        )

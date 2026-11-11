@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from minidoodle.adapters.inbound.http.meeting_routes import router as meeting_router
 from minidoodle.adapters.inbound.http.problems import register_problem_handlers
 from minidoodle.adapters.inbound.http.routes import router
 from minidoodle.adapters.outbound.postgres.database import create_pool
@@ -43,4 +44,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     register_problem_handlers(app)
     app.include_router(router)
+    app.include_router(meeting_router)
     return app

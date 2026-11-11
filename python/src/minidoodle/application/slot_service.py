@@ -12,6 +12,7 @@ from minidoodle.domain.errors import (
     SlotOverlapError,
 )
 from minidoodle.domain.ids import CalendarId, SlotId, UserId
+from minidoodle.domain.meeting import Participant
 from minidoodle.domain.slot import SlotLimits, SlotStatus, TimeSlot
 from minidoodle.domain.time_range import TimeRange
 
@@ -78,6 +79,7 @@ class SlotService:
         with self._uow.session() as session:
             calendar_id = _calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id, for_update=True)
+            slot.ensure_editable()
             now = self._clock.now()
             if start is not None or duration_minutes is not None:
                 slot.reschedule(
@@ -95,8 +97,46 @@ class SlotService:
     def delete_slot(self, caller: UserId, slot_id: SlotId) -> None:
         with self._uow.session() as session:
             calendar_id = _calendar_of(session.calendars, caller)
-            if not session.slots.delete(slot_id, calendar_id):
-                raise SlotNotFoundError(f"Slot not found: {slot_id.value}")
+            slot = _require_slot(session, slot_id, calendar_id, for_update=True)
+            slot.ensure_deletable()
+            session.slots.delete(slot.id, calendar_id)
+
+    def book_meeting(
+        self,
+        caller: UserId,
+        slot_id: SlotId,
+        *,
+        title: str | None,
+        description: str | None,
+        participants: list[Participant] | None,
+    ) -> TimeSlot:
+        with self._uow.session() as session:
+            calendar_id = _calendar_of(session.calendars, caller)
+            slot = _require_slot(session, slot_id, calendar_id, for_update=True)
+            meeting = slot.book(
+                title=title,
+                description=description,
+                participants=participants,
+                now=self._clock.now(),
+            )
+            session.slots.update(slot)
+            session.meetings.insert(meeting)
+            return slot
+
+    def get_meeting(self, caller: UserId, slot_id: SlotId) -> TimeSlot:
+        with self._uow.session() as session:
+            calendar_id = _calendar_of(session.calendars, caller)
+            slot = _require_slot(session, slot_id, calendar_id)
+            slot.require_meeting()
+            return slot
+
+    def cancel_meeting(self, caller: UserId, slot_id: SlotId) -> None:
+        with self._uow.session() as session:
+            calendar_id = _calendar_of(session.calendars, caller)
+            slot = _require_slot(session, slot_id, calendar_id, for_update=True)
+            meeting = slot.cancel_meeting(self._clock.now())
+            session.meetings.delete(meeting)
+            session.slots.update(slot)
 
 
 def _require_slot(

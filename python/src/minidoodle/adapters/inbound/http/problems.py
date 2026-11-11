@@ -12,8 +12,11 @@ from minidoodle.domain.errors import (
     DomainError,
     ForbiddenAccessError,
     InvalidCallerError,
+    InvalidMeetingError,
     InvalidSlotError,
     InvalidTimeFrameError,
+    MeetingConflictError,
+    MeetingNotFoundError,
     SlotNotFoundError,
     SlotOverlapError,
 )
@@ -28,6 +31,9 @@ _DOMAIN_PROBLEMS: dict[type[DomainError], tuple[int, str, str]] = {
     ForbiddenAccessError: (403, "forbidden", "Forbidden"),
     SlotNotFoundError: (404, "slot-not-found", "Slot not found"),
     SlotOverlapError: (409, "slot-overlap", "Slot overlaps an existing slot"),
+    InvalidMeetingError: (400, "invalid-meeting", "Invalid meeting"),
+    MeetingConflictError: (409, "meeting-conflict", "Meeting conflict"),
+    MeetingNotFoundError: (404, "meeting-not-found", "Meeting not found"),
 }
 
 

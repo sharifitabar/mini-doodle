@@ -8,8 +8,9 @@ import psycopg
 from psycopg import sql
 
 from minidoodle.application.ports import SlotFilter
-from minidoodle.domain.errors import SlotOverlapError
-from minidoodle.domain.ids import CalendarId, SlotId
+from minidoodle.domain.errors import MeetingConflictError, SlotOverlapError
+from minidoodle.domain.ids import CalendarId, MeetingId, SlotId
+from minidoodle.domain.meeting import Meeting, Participant
 from minidoodle.domain.slot import SlotStatus, TimeSlot
 from minidoodle.domain.time_range import TimeRange
 
@@ -60,7 +61,39 @@ class PostgresSlotRepository:
             f"SELECT {_COLUMNS} FROM time_slots WHERE id = %s AND calendar_id = %s{lock}",
             (slot_id.value, calendar_id.value),
         ).fetchone()
-        return None if row is None else _to_slot(row)
+        if row is None:
+            return None
+        slot = _to_slot(row)
+        slot.meeting = self._load_meeting(slot.id)
+        return slot
+
+    def _load_meeting(self, slot_id: SlotId) -> Meeting | None:
+        row = self._conn.execute(
+            """
+            SELECT id, title, description, created_at, updated_at
+              FROM meetings WHERE slot_id = %s
+            """,
+            (slot_id.value,),
+        ).fetchone()
+        if row is None:
+            return None
+        meeting_id, title, description, created_at, updated_at = row
+        participants = [
+            Participant(name=name, email=email)
+            for name, email in self._conn.execute(
+                "SELECT name, email FROM meeting_participants WHERE meeting_id = %s ORDER BY position",
+                (meeting_id,),
+            ).fetchall()
+        ]
+        return Meeting(
+            id=MeetingId(meeting_id),
+            slot_id=slot_id,
+            title=title,
+            description=description,
+            participants=tuple(participants),
+            created_at=created_at,
+            updated_at=updated_at,
+        )
 
     def update(self, slot: TimeSlot) -> None:
         try:
@@ -82,12 +115,16 @@ class PostgresSlotRepository:
         except psycopg.errors.ExclusionViolation as error:
             raise SlotOverlapError("The slot overlaps another slot in this calendar") from error
 
-    def delete(self, slot_id: SlotId, calendar_id: CalendarId) -> bool:
-        cursor = self._conn.execute(
-            "DELETE FROM time_slots WHERE id = %s AND calendar_id = %s",
-            (slot_id.value, calendar_id.value),
-        )
-        return cursor.rowcount == 1
+    def delete(self, slot_id: SlotId, calendar_id: CalendarId) -> None:
+        try:
+            self._conn.execute(
+                "DELETE FROM time_slots WHERE id = %s AND calendar_id = %s",
+                (slot_id.value, calendar_id.value),
+            )
+        except psycopg.errors.ForeignKeyViolation as error:
+            # A meeting references the slot (ON DELETE RESTRICT). The service checks first;
+            # this is the backstop.
+            raise MeetingConflictError("Slot has a meeting; cancel it before deleting the slot") from error
 
     def overlaps(self, calendar_id: CalendarId, time_range: TimeRange, *, exclude: SlotId | None) -> bool:
         row = self._conn.execute(
