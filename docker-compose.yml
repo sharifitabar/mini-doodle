@@ -14,6 +14,7 @@ services:
       retries: 10
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ./python/docker/initdb:/docker-entrypoint-initdb.d:ro
 
   app:
     build: .
@@ -27,6 +28,21 @@ services:
       DB_PASSWORD: minidoodle
     ports:
       - "8080:8080"
+
+  python-app:
+    build:
+      context: .
+      dockerfile: python/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: postgresql://db:5432/minidoodle_python
+      DB_USER: minidoodle
+      DB_PASSWORD: minidoodle
+      APP_SEED_DEMO_DATA: "true"
+    ports:
+      - "8081:8081"
 
   # Database-side pressure for the load test (feature 007). Deliberately in the base stack:
   # a scrape target that only exists during a load test would leave Prometheus permanently DOWN

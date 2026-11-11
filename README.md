@@ -37,6 +37,13 @@ See [`specs/001-time-slot-management/quickstart.md`](specs/001-time-slot-managem
 [`specs/003-availability-query/quickstart.md`](specs/003-availability-query/quickstart.md)
 for full end-to-end procedures.
 
+## Python version
+
+A Python implementation of the same API runs on port 8081 beside the Java service.
+It shares the Flyway migrations and uses its own database, `minidoodle_python`.
+Start it with `docker compose up --build db python-app`, and see [`python/README.md`](python/README.md).
+Specification 001 is implemented so far.
+
 ## API
 
 All endpoints are under `/api/v1` and require the `X-User-Id` header.
