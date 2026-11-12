@@ -2,7 +2,7 @@
 
 A Python implementation of the time slot API in `specs/`. It serves the same contract as the Java service
 (`specs/001-time-slot-management/contracts/openapi.yaml`) and shares its Flyway SQL migrations.
-Implemented so far: specifications 001 (time slots), 002 (meeting scheduling), 003 (availability query) and 008 (transactional outbox, delivered to the log). Specification 009 (ordered delivery) is not separately complete: its eligibility rule is in place, but its recovery procedure and tests are not yet written.
+Implemented so far: specifications 001 (time slots), 002 (meeting scheduling), 003 (availability query), 008 (transactional outbox, delivered to the log) and 009 (ordered delivery).
 
 ## Run with docker-compose
 
@@ -58,6 +58,10 @@ Each change to a slot or meeting writes one event record in the same transaction
 delivers the records to the application log, using the format in
 `specs/008-domain-event-outbox/contracts/delivery-log.md`. The meeting title is logged at debug level only.
 Scrape delivery counters at <http://localhost:8081/actuator/prometheus>.
+
+Failed events block later events of their Time Slot until an operator recovers them. Use the shared
+runbook in [`docs/operations/outbox-recovery.md`](../docs/operations/outbox-recovery.md). The scripts in
+`ops/outbox/` run unchanged against this service's database.
 
 ## Layout
 
