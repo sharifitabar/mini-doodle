@@ -10,6 +10,7 @@ from psycopg_pool import ConnectionPool
 from minidoodle.adapters.outbound.postgres.availability_repository import PostgresAvailabilityRepository
 from minidoodle.adapters.outbound.postgres.calendar_directory import PostgresCalendarDirectory
 from minidoodle.adapters.outbound.postgres.meeting_repository import PostgresMeetingRepository
+from minidoodle.adapters.outbound.postgres.outbox_repository import PostgresOutboxRepository
 from minidoodle.adapters.outbound.postgres.slot_repository import PostgresSlotRepository
 from minidoodle.application.ports import Session
 
@@ -25,6 +26,7 @@ class PostgresUnitOfWork:
                 slots=PostgresSlotRepository(conn),
                 meetings=PostgresMeetingRepository(conn),
                 availability=PostgresAvailabilityRepository(conn),
+                outbox=PostgresOutboxRepository(conn),
                 calendars=PostgresCalendarDirectory(conn),
             )
 
@@ -35,8 +37,10 @@ class _PostgresSession:
         slots: PostgresSlotRepository,
         meetings: PostgresMeetingRepository,
         availability: PostgresAvailabilityRepository,
+        outbox: PostgresOutboxRepository,
         calendars: PostgresCalendarDirectory,
     ) -> None:
+        self.outbox = outbox
         self.slots = slots
         self.meetings = meetings
         self.availability = availability

@@ -22,7 +22,14 @@ def settings() -> Iterator[Settings]:
         "postgres:16", username="minidoodle", password="minidoodle", dbname="minidoodle"
     ) as pg:
         url = f"postgresql://{pg.get_container_host_ip()}:{pg.get_exposed_port(5432)}/minidoodle"
-        yield Settings(DB_URL=url, DB_USER="minidoodle", DB_PASSWORD="minidoodle")
+        # The background relay runs once at startup and then waits for an hour, so tests drive it.
+        yield Settings(
+            DB_URL=url,
+            DB_USER="minidoodle",
+            DB_PASSWORD="minidoodle",
+            OUTBOX_POLL_INTERVAL="1h",
+            OUTBOX_CLEANUP_INTERVAL="1h",
+        )
 
 
 @pytest.fixture(scope="session")

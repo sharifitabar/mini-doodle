@@ -43,6 +43,7 @@ class SlotService:
             )
             _reject_overlap(session, calendar_id, slot.time_range, exclude=None)
             session.slots.insert(slot)
+            session.outbox.append(slot.drain_events())
             return slot
 
     def get_slot(self, caller: UserId, slot_id: SlotId) -> TimeSlot:
@@ -92,6 +93,7 @@ class SlotService:
             if status is not None:
                 slot.change_status(status, now)
             session.slots.update(slot)
+            session.outbox.append(slot.drain_events())
             return slot
 
     def delete_slot(self, caller: UserId, slot_id: SlotId) -> None:
@@ -99,7 +101,9 @@ class SlotService:
             calendar_id = calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id, for_update=True)
             slot.ensure_deletable()
+            slot.record_deletion(self._clock.now())
             session.slots.delete(slot.id, calendar_id)
+            session.outbox.append(slot.drain_events())
 
     def book_meeting(
         self,
@@ -121,6 +125,7 @@ class SlotService:
             )
             session.slots.update(slot)
             session.meetings.insert(meeting)
+            session.outbox.append(slot.drain_events())
             return slot
 
     def get_meeting(self, caller: UserId, slot_id: SlotId) -> TimeSlot:
@@ -137,6 +142,7 @@ class SlotService:
             meeting = slot.cancel_meeting(self._clock.now())
             session.meetings.delete(meeting)
             session.slots.update(slot)
+            session.outbox.append(slot.drain_events())
 
 
 def _require_slot(

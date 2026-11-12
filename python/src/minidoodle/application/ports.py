@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Protocol
 
 from minidoodle.domain.availability import Occupancy, TimeFrame
+from minidoodle.domain.events import CalendarEvent
 from minidoodle.domain.ids import CalendarId, SlotId, UserId
 from minidoodle.domain.meeting import Meeting
 from minidoodle.domain.slot import SlotStatus, TimeSlot
@@ -56,10 +57,15 @@ class AvailabilityRepository(Protocol):
     def find_occupancies(self, calendar_id: CalendarId, frame: TimeFrame) -> list[Occupancy]: ...
 
 
+class OutboxRepository(Protocol):
+    def append(self, events: list[CalendarEvent]) -> None: ...
+
+
 class Session(Protocol):
     slots: SlotRepository
     meetings: MeetingRepository
     availability: AvailabilityRepository
+    outbox: OutboxRepository
     calendars: CalendarDirectory
 
 

@@ -2,7 +2,7 @@
 
 A Python implementation of the time slot API in `specs/`. It serves the same contract as the Java service
 (`specs/001-time-slot-management/contracts/openapi.yaml`) and shares its Flyway SQL migrations.
-Implemented so far: specifications 001 (time slots), 002 (meeting scheduling) and 003 (availability query).
+Implemented so far: specifications 001 (time slots), 002 (meeting scheduling), 003 (availability query) and 008 (transactional outbox, delivered to the log). Specification 009 (ordered delivery) is not separately complete: its eligibility rule is in place, but its recovery procedure and tests are not yet written.
 
 ## Run with docker-compose
 
@@ -46,6 +46,18 @@ Names and defaults match the Java service where a setting exists in both.
 | `MIGRATIONS_DIR`               | `../src/main/resources/db/migration`             | Flyway SQL files, applied at startup       |
 | `SLOT_MAX_DURATION_MINUTES`    | `1440`                                           | Longest allowed slot                       |
 | `APP_SEED_DEMO_DATA`           | `false`                                          | Seeds the demo user at startup             |
+| `OUTBOX_POLL_INTERVAL`         | `500ms`                                          | Delivery cycle interval                    |
+| `OUTBOX_BATCH_SIZE`            | `50`                                             | Events read per delivery cycle             |
+| `OUTBOX_MAX_ATTEMPTS`          | `5`                                              | Failed attempts before an event is failed  |
+| `OUTBOX_CLEANUP_INTERVAL`      | `1h`                                             | How often published events are cleaned up  |
+| `OUTBOX_RETENTION`             | `7d`                                             | How long published events are kept         |
+
+## Outbox
+
+Each change to a slot or meeting writes one event record in the same transaction. A background task
+delivers the records to the application log, using the format in
+`specs/008-domain-event-outbox/contracts/delivery-log.md`. The meeting title is logged at debug level only.
+Scrape delivery counters at <http://localhost:8081/actuator/prometheus>.
 
 ## Layout
 

@@ -22,7 +22,8 @@
     "aggregate_type": { "type": "string", "const": "slot" },
     "aggregate_id": { "type": "string", "format": "uuid" },
     "calendar_id": { "type": "string", "format": "uuid" },
-    "occurred_at": { "type": "string", "format": "date-time" }
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "payload": { "type": "object" }
   },
   "allOf": [
     {
