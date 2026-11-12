@@ -2,7 +2,7 @@
 
 A Python implementation of the time slot API in `specs/`. It serves the same contract as the Java service
 (`specs/001-time-slot-management/contracts/openapi.yaml`) and shares its Flyway SQL migrations.
-Implemented so far: specifications 001 (time slots) and 002 (meeting scheduling).
+Implemented so far: specifications 001 (time slots), 002 (meeting scheduling) and 003 (availability query).
 
 ## Run with docker-compose
 

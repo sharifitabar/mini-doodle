@@ -11,6 +11,7 @@ SPECS = Path(__file__).resolve().parents[2] / "specs"
 CONTRACTS = {
     "spec-001": SPECS / "001-time-slot-management" / "contracts" / "openapi.yaml",
     "spec-002": SPECS / "002-meeting-scheduling" / "contracts" / "openapi.yaml",
+    "spec-003": SPECS / "003-availability-query" / "contracts" / "openapi.yaml",
 }
 METHODS = {"get", "post", "patch", "put", "delete"}
 

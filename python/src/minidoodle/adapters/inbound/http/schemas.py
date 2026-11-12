@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_serializer, model_validator
 
+from minidoodle.domain.availability import IntervalKind
 from minidoodle.domain.slot import SlotStatus, TimeSlot
 
 MAX_DURATION_MINUTES = 1440
@@ -119,3 +120,17 @@ class MeetingResponse(BaseModel):
             created_at=meeting.created_at,
             updated_at=meeting.updated_at,
         )
+
+
+class AvailabilityIntervalResponse(BaseModel):
+    start_at: datetime = Field(serialization_alias="startAt")
+    end_at: datetime = Field(serialization_alias="endAt")
+    kind: IntervalKind
+
+
+class AvailabilityResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: datetime = Field(serialization_alias="from")
+    to: datetime
+    intervals: list[AvailabilityIntervalResponse]

@@ -42,7 +42,7 @@ for full end-to-end procedures.
 A Python implementation of the same API runs on port 8081 beside the Java service.
 It shares the Flyway migrations and uses its own database, `minidoodle_python`.
 Start it with `docker compose up --build db python-app`, and see [`python/README.md`](python/README.md).
-Specifications 001 and 002 are implemented so far.
+Specifications 001, 002 and 003 are implemented so far.
 
 ## API
 

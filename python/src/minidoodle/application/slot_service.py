@@ -17,7 +17,7 @@ from minidoodle.domain.slot import SlotLimits, SlotStatus, TimeSlot
 from minidoodle.domain.time_range import TimeRange
 
 
-def _calendar_of(calendars: CalendarDirectory, caller: UserId) -> CalendarId:
+def calendar_of(calendars: CalendarDirectory, caller: UserId) -> CalendarId:
     calendar_id = calendars.calendar_for(caller)
     if calendar_id is None:
         # FR-016: an unknown caller is never treated as the owner of a calendar.
@@ -33,7 +33,7 @@ class SlotService:
 
     def create_slot(self, caller: UserId, start: datetime, duration_minutes: int) -> TimeSlot:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             now = self._clock.now()
             slot = TimeSlot.create(
                 calendar_id=calendar_id,
@@ -47,7 +47,7 @@ class SlotService:
 
     def get_slot(self, caller: UserId, slot_id: SlotId) -> TimeSlot:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             return _require_slot(session, slot_id, calendar_id)
 
     def list_slots(
@@ -63,7 +63,7 @@ class SlotService:
         if from_ is not None and to is not None and to <= from_:
             raise InvalidTimeFrameError("to must be after from")
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             query = SlotFilter(calendar_id, from_, to, status, limit, offset)
             return session.slots.search(query), session.slots.count(query)
 
@@ -77,7 +77,7 @@ class SlotService:
         status: SlotStatus | None,
     ) -> TimeSlot:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id, for_update=True)
             slot.ensure_editable()
             now = self._clock.now()
@@ -96,7 +96,7 @@ class SlotService:
 
     def delete_slot(self, caller: UserId, slot_id: SlotId) -> None:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id, for_update=True)
             slot.ensure_deletable()
             session.slots.delete(slot.id, calendar_id)
@@ -111,7 +111,7 @@ class SlotService:
         participants: list[Participant] | None,
     ) -> TimeSlot:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id, for_update=True)
             meeting = slot.book(
                 title=title,
@@ -125,14 +125,14 @@ class SlotService:
 
     def get_meeting(self, caller: UserId, slot_id: SlotId) -> TimeSlot:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id)
             slot.require_meeting()
             return slot
 
     def cancel_meeting(self, caller: UserId, slot_id: SlotId) -> None:
         with self._uow.session() as session:
-            calendar_id = _calendar_of(session.calendars, caller)
+            calendar_id = calendar_of(session.calendars, caller)
             slot = _require_slot(session, slot_id, calendar_id, for_update=True)
             meeting = slot.cancel_meeting(self._clock.now())
             session.meetings.delete(meeting)

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from minidoodle.domain.availability import Occupancy, TimeFrame
 from minidoodle.domain.ids import CalendarId, SlotId, UserId
 from minidoodle.domain.meeting import Meeting
 from minidoodle.domain.slot import SlotStatus, TimeSlot
@@ -51,9 +52,14 @@ class CalendarDirectory(Protocol):
     def calendar_for(self, user_id: UserId) -> CalendarId | None: ...
 
 
+class AvailabilityRepository(Protocol):
+    def find_occupancies(self, calendar_id: CalendarId, frame: TimeFrame) -> list[Occupancy]: ...
+
+
 class Session(Protocol):
     slots: SlotRepository
     meetings: MeetingRepository
+    availability: AvailabilityRepository
     calendars: CalendarDirectory
 
 
