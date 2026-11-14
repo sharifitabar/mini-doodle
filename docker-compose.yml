@@ -14,7 +14,9 @@ services:
       retries: 10
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./python/docker/initdb:/docker-entrypoint-initdb.d:ro
+      # One file for each service database. A single folder mount cannot hold both.
+      - ./python/docker/initdb/01-create-python-database.sql:/docker-entrypoint-initdb.d/01-create-python-database.sql:ro
+      - ./go/docker/initdb/01-create-go-database.sql:/docker-entrypoint-initdb.d/02-create-go-database.sql:ro
 
   app:
     build: .
@@ -43,6 +45,20 @@ services:
       APP_SEED_DEMO_DATA: "true"
     ports:
       - "8081:8081"
+
+  go-app:
+    build:
+      context: .
+      dockerfile: go/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: postgresql://db:5432/minidoodle_go
+      DB_USER: minidoodle
+      DB_PASSWORD: minidoodle
+    ports:
+      - "8082:8082"
 
   # Database-side pressure for the load test (feature 007). Deliberately in the base stack:
   # a scrape target that only exists during a load test would leave Prometheus permanently DOWN

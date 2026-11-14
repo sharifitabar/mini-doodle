@@ -10,6 +10,13 @@ This procedure applies after milestone 1 is complete.
 docker compose up --build db go-app
 ```
 
+   A new `db` volume creates the database `minidoodle_go` from `go/docker/initdb/`.
+   An existing volume needs the database once:
+
+```bash
+docker compose exec db psql -U minidoodle -d minidoodle -c 'CREATE DATABASE minidoodle_go OWNER minidoodle;'
+```
+
 2. Send a request to the service. The service listens on port 8082.
 
 ```bash

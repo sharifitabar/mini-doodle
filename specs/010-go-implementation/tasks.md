@@ -2,13 +2,13 @@
 
 ## Milestone 1: skeleton
 
-- [ ] Create `go/go.mod` with the latest stable Go release.
-- [ ] Add `go/cmd/minidoodle/main.go`, the configuration reader, and `/actuator/health`.
-- [ ] Add the embedded migration copies, the `goose` loader, and `make sync-migrations`.
-- [ ] Add the drift test for the migration copies.
-- [ ] Add the architecture test for the domain and application packages.
-- [ ] Add `go/Dockerfile`, `go/docker/initdb`, and the `go-app` compose service.
-- [ ] Add the `go` job to `.github/workflows/ci.yml` and `go/Makefile`.
+- [x] Create `go/go.mod` with the latest stable Go release.
+- [x] Add `go/cmd/minidoodle/main.go`, the configuration reader, and `/actuator/health`.
+- [x] Add the embedded migration copies, the `goose` loader, and `make sync-migrations`.
+- [x] Add the drift test for the migration copies.
+- [x] Add the architecture test for the domain and application packages.
+- [x] Add `go/Dockerfile`, `go/docker/initdb`, and the `go-app` compose service.
+- [x] Add the workflow `.github/workflows/go.yml` and `go/Makefile`.
 
 ## Milestone 2: specification 001
 

@@ -55,7 +55,9 @@ Run `loadtest/tests/responses.py` against port 8082 for the 409 and 503 checks.
 
 ## Quality gates
 
-Add a `go` job to `.github/workflows/ci.yml`. Limit it to changes under `go/`.
+Add the workflow `.github/workflows/go.yml`.
+A path filter limits it to changes under `go/`, the Java migration files, and the workflow file.
+A separate workflow keeps the Java job in `ci.yml` independent of this filter.
 The job runs `gofmt`, `go vet`, `golangci-lint`, and `go test`.
 Add `go/Makefile` with the same commands.
 Keep `.githooks/pre-push` unchanged.
