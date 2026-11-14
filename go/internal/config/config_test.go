@@ -35,6 +35,37 @@ func TestLoadReadsEnvironment(t *testing.T) {
 	}
 }
 
+func TestLoadReadsSlotAndSeedSettings(t *testing.T) {
+	s, err := config.Load(env(map[string]string{"SLOT_MAX_DURATION_MINUTES": "60", "APP_SEED_DEMO_DATA": "true"}))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if s.SlotMaxDurationMinutes != 60 || !s.SeedDemoData {
+		t.Errorf("unexpected settings: %+v", s)
+	}
+
+	defaults, err := config.Load(env(nil))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if defaults.SlotMaxDurationMinutes != 1440 || defaults.SeedDemoData {
+		t.Errorf("unexpected defaults: %+v", defaults)
+	}
+}
+
+func TestLoadRejectsInvalidSlotAndSeedSettings(t *testing.T) {
+	for name, value := range map[string]string{
+		"SLOT_MAX_DURATION_MINUTES": "0", "APP_SEED_DEMO_DATA": "maybe",
+	} {
+		if _, err := config.Load(env(map[string]string{name: value})); err == nil {
+			t.Errorf("%s=%q: want an error", name, value)
+		}
+	}
+	if _, err := config.Load(env(map[string]string{"SLOT_MAX_DURATION_MINUTES": "abc"})); err == nil {
+		t.Error("SLOT_MAX_DURATION_MINUTES=abc: want an error")
+	}
+}
+
 func TestLoadRejectsInvalidPort(t *testing.T) {
 	for _, port := range []string{"abc", "0", "70000", "-1"} {
 		if _, err := config.Load(env(map[string]string{"SERVER_PORT": port})); err == nil {

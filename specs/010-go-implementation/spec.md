@@ -54,6 +54,9 @@ This change does not include:
 ## Accepted limits
 
 The histogram bucket boundaries of Micrometer and the Go client can differ. A dashboard panel can show small differences for the same load.
+The `detail` text of a request validation problem can differ from the Java text and the Python text.
+The status, the type, and the title are equal.
+An update request with no field returns `invalid-slot`, as the Java service does. The Python service returns `validation`.
 The Python service shows only its outbox gauges in the shared dashboards.
 Copies of the migration files can drift from the Java files. The drift test (scenario 7) finds the drift.
 Delivery stays at least once, as in specification 009.

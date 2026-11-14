@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	httpadapter "github.com/sharifitabar/mini-doodle/go/internal/adapter/http"
 	"github.com/sharifitabar/mini-doodle/go/internal/adapter/postgres"
+	"github.com/sharifitabar/mini-doodle/go/internal/app"
 	"github.com/sharifitabar/mini-doodle/go/internal/config"
 )
 
@@ -51,9 +51,16 @@ func run() error {
 	}
 	defer pool.Close()
 
+	if settings.SeedDemoData {
+		if err := postgres.SeedDemoData(ctx, pool); err != nil {
+			return err
+		}
+		slog.Info("demo data seeded")
+	}
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", settings.ServerPort),
-		Handler:           httpadapter.NewHandler(pool),
+		Handler:           app.NewHandler(pool, settings),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

@@ -57,6 +57,7 @@ services:
       DB_URL: postgresql://db:5432/minidoodle_go
       DB_USER: minidoodle
       DB_PASSWORD: minidoodle
+      APP_SEED_DEMO_DATA: "true"
     ports:
       - "8082:8082"
 

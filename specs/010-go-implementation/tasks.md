@@ -12,11 +12,11 @@
 
 ## Milestone 2: specification 001
 
-- [ ] Port the domain tests, then the time slot aggregate.
-- [ ] Add the unit of work, the slot repository, and the contention mapping.
-- [ ] Add the slot routes, the caller middleware, and the problem responses.
-- [ ] Port the slot contract, concurrency, and contention tests.
-- [ ] Add the demo seeder.
+- [x] Port the domain tests, then the time slot aggregate.
+- [x] Add the unit of work, the slot repository, and the contention mapping.
+- [x] Add the slot routes, the caller middleware, and the problem responses.
+- [x] Port the slot contract, concurrency, and contention tests.
+- [x] Add the demo seeder.
 
 ## Milestone 3: specification 002
 

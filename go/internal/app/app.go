@@ -1,0 +1,26 @@
+// Package app wires the adapters and the application together. Both the service binary and the
+// integration tests use it, so the tests run the same wiring as production.
+package app
+
+import (
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/sharifitabar/mini-doodle/go/internal/adapter/clock"
+	httpadapter "github.com/sharifitabar/mini-doodle/go/internal/adapter/http"
+	"github.com/sharifitabar/mini-doodle/go/internal/adapter/postgres"
+	"github.com/sharifitabar/mini-doodle/go/internal/application"
+	"github.com/sharifitabar/mini-doodle/go/internal/config"
+	"github.com/sharifitabar/mini-doodle/go/internal/domain"
+)
+
+// NewHandler returns the HTTP handler of the service for a connection pool.
+func NewHandler(pool *pgxpool.Pool, settings config.Settings) http.Handler {
+	slots := application.NewSlotService(
+		postgres.NewUnitOfWork(pool),
+		clock.System{},
+		domain.SlotLimits{MaxDurationMinutes: settings.SlotMaxDurationMinutes},
+	)
+	return httpadapter.NewHandler(pool, slots)
+}
