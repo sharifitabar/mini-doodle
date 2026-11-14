@@ -17,7 +17,7 @@ Inside a clone, `gh` identifies it automatically.
 
 ## Pull requests as a triage surface
 
-Triage only issues.
+**PRs as a request surface: no.** Triage only issues.
 Do not treat pull requests (PRs) as feature requests in this repository.
 
 GitHub uses the same number sequence for issues and PRs.
