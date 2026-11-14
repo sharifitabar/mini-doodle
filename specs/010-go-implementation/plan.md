@@ -36,15 +36,29 @@ A `make sync-migrations` target copies the files. A test compares the copies wit
 
 List the metric families from a live scrape of the Java service.
 Save the list in `go/testdata/java-metric-families.txt`.
-A Go test makes sure that the Go service publishes each family.
+A Go test makes sure that the Go service publishes each family of the `minidoodle_` and `http_server_requests_seconds` namespaces with the same type and the same labels.
+The test also fails when the Go service publishes a family in these namespaces that the Java service lacks.
+The outbox families wait for milestone 6.
 Use `prometheus/client_golang`.
 Add the `application` label with the same value as the Java service.
+
+The use cases record counters and durations through the `application.Metrics` port.
+The `observability` adapter implements the port. A middleware records each HTTP request.
+The histogram `http_server_requests_seconds` uses the bucket bounds of the Java service, so the two histograms compare bucket by bucket.
+The label `uri` holds the route template. An unknown path has `/**` and a wrong method has `UNKNOWN`, as in the Java service.
+Each timer is a summary with a `_max` gauge. The gauge keeps the maximum of a window of 2 minutes, as Micrometer does.
+The slot-created counter has the name `minidoodle_slots_total`, because the client library of the Java service removes the reserved `_created` suffix.
 
 ## Monitoring wiring
 
 Add a scrape job for `go-app:8082` and a scrape job for `python-app:8081` to `prometheus/prometheus.yml`.
 Give each job an `impl` label with the value `java`, `python`, or `go`.
-Add an `impl` variable to the Grafana dashboards.
+Add an `impl` variable to the Grafana dashboards, and add the `impl` selector to the queries of the service metrics.
+Four panels of the baseline dashboard queried metric names that the Java service does not publish.
+Change them to the real names: `minidoodle_slots_total`, `minidoodle_meetings_booked_total`, `minidoodle_meetings_cancelled_total`, and `minidoodle_availability_queries_total`.
+
+The load test seeds the database of the service under test.
+Make the database name configurable (`LOADTEST_DB`), so the test can run against the Go database `minidoodle_go`.
 
 ## Test interfaces
 

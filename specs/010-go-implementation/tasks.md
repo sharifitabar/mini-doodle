@@ -30,11 +30,11 @@
 
 ## Milestone 5: metrics
 
-- [ ] Save the Java metric family list in `go/testdata/java-metric-families.txt`.
-- [ ] Add the metrics middleware, the business counters, and the timers.
-- [ ] Add the metric family test.
-- [ ] Add the Prometheus scrape jobs and the `impl` variable on the dashboards.
-- [ ] Do a k6 smoke run against port 8082.
+- [x] Save the Java metric family list in `go/testdata/java-metric-families.txt`.
+- [x] Add the metrics middleware, the business counters, and the timers.
+- [x] Add the metric family test.
+- [x] Add the Prometheus scrape jobs and the `impl` variable on the dashboards.
+- [x] Make the load-test database configurable, and do a k6 smoke run against port 8082.
 
 ## Milestone 6: specifications 008 and 009
 

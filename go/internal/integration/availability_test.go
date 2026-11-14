@@ -194,6 +194,7 @@ func TestAvailabilityFrameRules(t *testing.T) {
 }
 
 func TestAvailabilityCallerRules(t *testing.T) {
+	requireDocker(t)
 	ghost := uuid.New()
 
 	t.Run("unknown caller", func(t *testing.T) {

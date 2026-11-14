@@ -39,9 +39,17 @@ cd go && make check
 
 ## Run the load test against Go
 
+The test seeds the database of the service under test. Set the database name and both addresses.
+
 ```bash
-LOADTEST_HOST_URL=http://localhost:8082 loadtest/run.sh
+LOADTEST_HOST_URL=http://localhost:8082 K6_BASE_URL=http://go-app:8082 \
+LOADTEST_DB=minidoodle_go loadtest/run.sh --smoke
 ```
+
+## Show the metrics
+
+Prometheus scrapes the three services with the label `impl` (`java`, `python`, `go`).
+Open Grafana at `http://localhost:3000` and select the implementation in the `Implementation` variable.
 
 ## Update the migration copies
 

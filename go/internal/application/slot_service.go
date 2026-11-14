@@ -33,20 +33,27 @@ type SlotUpdate struct {
 // SlotService holds the use cases for time slots. Each use case resolves the calendar of the
 // caller first.
 type SlotService struct {
-	uow    UnitOfWork
-	clock  Clock
-	limits domain.SlotLimits
+	uow     UnitOfWork
+	clock   Clock
+	limits  domain.SlotLimits
+	metrics Metrics
 }
 
 // NewSlotService returns a service that uses the given collaborators.
-func NewSlotService(uow UnitOfWork, clock Clock, limits domain.SlotLimits) *SlotService {
-	return &SlotService{uow: uow, clock: clock, limits: limits}
+func NewSlotService(uow UnitOfWork, clock Clock, limits domain.SlotLimits, metrics Metrics) *SlotService {
+	return &SlotService{uow: uow, clock: clock, limits: limits, metrics: metrics}
+}
+
+// observe records the duration of an operation. Call it with defer and time.Now() as the start.
+func (s *SlotService) observe(op Operation, start time.Time) {
+	s.metrics.Observe(op, time.Since(start))
 }
 
 // CreateSlot creates a FREE slot in the calendar of the caller.
 func (s *SlotService) CreateSlot(
 	ctx context.Context, caller domain.UserID, start time.Time, durationMinutes int,
 ) (*domain.TimeSlot, error) {
+	defer s.observe(OpSlotCreate, time.Now())
 	var created *domain.TimeSlot
 	err := s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
 		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
@@ -67,6 +74,9 @@ func (s *SlotService) CreateSlot(
 		created = slot
 		return nil
 	})
+	if err == nil {
+		s.metrics.SlotCreated()
+	}
 	return created, err
 }
 
@@ -86,6 +96,7 @@ func (s *SlotService) GetSlot(ctx context.Context, caller domain.UserID, id doma
 
 // ListSlots returns a page of the slots of the caller, ordered by start time.
 func (s *SlotService) ListSlots(ctx context.Context, caller domain.UserID, q ListQuery) (SlotPage, error) {
+	defer s.observe(OpSlotList, time.Now())
 	if q.From != nil && q.To != nil && !q.To.After(*q.From) {
 		return SlotPage{}, domain.NewError(domain.KindInvalidTimeFrame, "to must be after from")
 	}
@@ -142,12 +153,15 @@ func (s *SlotService) UpdateSlot(
 		updated = slot
 		return nil
 	})
+	if err == nil {
+		s.metrics.SlotUpdated()
+	}
 	return updated, err
 }
 
 // DeleteSlot removes a slot of the caller.
 func (s *SlotService) DeleteSlot(ctx context.Context, caller domain.UserID, id domain.SlotID) error {
-	return s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
+	err := s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
 		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
 		if err != nil {
 			return err
@@ -161,6 +175,10 @@ func (s *SlotService) DeleteSlot(ctx context.Context, caller domain.UserID, id d
 		}
 		return tx.Slots.Delete(ctx, slot.ID(), calendarID)
 	})
+	if err == nil {
+		s.metrics.SlotDeleted()
+	}
+	return err
 }
 
 // BookMeeting holds the details of a meeting to book.
@@ -175,6 +193,7 @@ type BookMeeting struct {
 func (s *SlotService) BookMeeting(
 	ctx context.Context, caller domain.UserID, id domain.SlotID, cmd BookMeeting,
 ) (*domain.TimeSlot, error) {
+	defer s.observe(OpMeetingBook, time.Now())
 	var booked *domain.TimeSlot
 	err := s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
 		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
@@ -198,11 +217,15 @@ func (s *SlotService) BookMeeting(
 		booked = slot
 		return nil
 	})
+	if err == nil {
+		s.metrics.MeetingBooked()
+	}
 	return booked, err
 }
 
 // GetMeeting returns the slot that holds a meeting. It fails when the slot holds none.
 func (s *SlotService) GetMeeting(ctx context.Context, caller domain.UserID, id domain.SlotID) (*domain.TimeSlot, error) {
+	defer s.observe(OpMeetingGet, time.Now())
 	var found *domain.TimeSlot
 	err := s.uow.View(ctx, func(ctx context.Context, tx Session) error {
 		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
@@ -219,12 +242,16 @@ func (s *SlotService) GetMeeting(ctx context.Context, caller domain.UserID, id d
 		found = slot
 		return nil
 	})
+	if err == nil {
+		s.metrics.MeetingViewed()
+	}
 	return found, err
 }
 
 // CancelMeeting removes the meeting of a slot of the caller and returns the slot to FREE.
 func (s *SlotService) CancelMeeting(ctx context.Context, caller domain.UserID, id domain.SlotID) error {
-	return s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
+	defer s.observe(OpMeetingCancel, time.Now())
+	err := s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
 		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
 		if err != nil {
 			return err
@@ -242,6 +269,10 @@ func (s *SlotService) CancelMeeting(ctx context.Context, caller domain.UserID, i
 		}
 		return tx.Slots.Update(ctx, slot)
 	})
+	if err == nil {
+		s.metrics.MeetingCancelled()
+	}
+	return err
 }
 
 func calendarOf(ctx context.Context, calendars CalendarDirectory, caller domain.UserID) (domain.CalendarID, error) {

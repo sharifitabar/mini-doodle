@@ -37,7 +37,7 @@ This change does not include:
 - **FR-013**: The container image MUST contain one static binary. It MUST run as a non-root user. The build context MUST be the repository root.
 - **FR-014**: The compose file MUST define a `go-app` service on port 8082. The service MUST use the database `minidoodle_go`.
 - **FR-015**: A CI job MUST run `gofmt`, `go vet`, `golangci-lint`, and `go test` for changes under `go/`.
-- **FR-016**: The existing k6 script and `loadtest/run.sh` MUST run against the Go service when `LOADTEST_HOST_URL` has the Go address. The script needs no change.
+- **FR-016**: The existing k6 script MUST run against the Go service without a change. `loadtest/run.sh` and the compose file MUST take the service address (`LOADTEST_HOST_URL` and `K6_BASE_URL`) and the database name (`LOADTEST_DB`) from the environment. The defaults MUST stay the values for the Java service.
 - **FR-017**: The final benchmark MUST wait until the outbox milestone is complete. It MUST use the same host, the same database version, and the same k6 profile for all three services.
 
 ## Acceptance scenarios
@@ -57,6 +57,10 @@ The histogram bucket boundaries of Micrometer and the Go client can differ. A da
 The `detail` text of a request validation problem can differ from the Java text and the Python text.
 The status, the type, and the title are equal.
 An update request with no field returns `invalid-slot`, as the Java service does. The Python service returns `validation`.
+The metric rule (FR-008) covers the `http_server_requests_seconds` families and the `minidoodle_` families, including the `_max` gauges.
+The Go service does not publish the JVM, Tomcat, HikariCP, and logging families, or the `http_server_requests_active_seconds` families.
+It publishes the Go runtime and process metrics instead.
+A counter of the Go service counts after the commit of the transaction. The Java service counts before the commit.
 The availability response gives the frame in UTC, as the contract and the Java service do.
 The Python service gives the frame in the offset of the request.
 The Python service shows only its outbox gauges in the shared dashboards.

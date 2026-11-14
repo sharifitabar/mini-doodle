@@ -9,23 +9,29 @@ import (
 
 	"github.com/sharifitabar/mini-doodle/go/internal/adapter/clock"
 	httpadapter "github.com/sharifitabar/mini-doodle/go/internal/adapter/http"
+	"github.com/sharifitabar/mini-doodle/go/internal/adapter/observability"
 	"github.com/sharifitabar/mini-doodle/go/internal/adapter/postgres"
 	"github.com/sharifitabar/mini-doodle/go/internal/application"
 	"github.com/sharifitabar/mini-doodle/go/internal/config"
 	"github.com/sharifitabar/mini-doodle/go/internal/domain"
 )
 
-// NewHandler returns the HTTP handler of the service for a connection pool.
+// NewHandler returns the HTTP handler of the service for a connection pool. The handler records
+// every request and serves the metrics at /actuator/prometheus.
 func NewHandler(pool *pgxpool.Pool, settings config.Settings) http.Handler {
+	metrics := observability.New()
 	uow := postgres.NewUnitOfWork(pool)
 	slots := application.NewSlotService(
 		uow,
 		clock.System{},
 		domain.SlotLimits{MaxDurationMinutes: settings.SlotMaxDurationMinutes},
+		metrics,
 	)
-	return httpadapter.NewHandler(pool, httpadapter.Services{
+	routes := httpadapter.NewHandler(pool, httpadapter.Services{
 		Slots:        slots,
 		Meetings:     slots,
-		Availability: application.NewAvailabilityService(uow),
+		Availability: application.NewAvailabilityService(uow, metrics),
+		Prometheus:   metrics.Handler(),
 	})
+	return metrics.Middleware(routes, httpadapter.WritePanic)
 }

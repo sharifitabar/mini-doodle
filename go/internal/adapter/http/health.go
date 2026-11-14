@@ -21,6 +21,8 @@ type Services struct {
 	Slots        SlotUseCases
 	Meetings     MeetingUseCases
 	Availability AvailabilityUseCases
+	// Prometheus serves the metrics at /actuator/prometheus. A nil value omits the route.
+	Prometheus http.Handler
 }
 
 // NewHandler returns the HTTP handler for the service routes.
@@ -30,6 +32,9 @@ func NewHandler(db Pinger, services Services) http.Handler {
 	registerSlotRoutes(mux, services.Slots)
 	registerMeetingRoutes(mux, services.Meetings)
 	registerAvailabilityRoutes(mux, services.Availability)
+	if services.Prometheus != nil {
+		mux.Handle("GET /actuator/prometheus", services.Prometheus)
+	}
 	return mux
 }
 
