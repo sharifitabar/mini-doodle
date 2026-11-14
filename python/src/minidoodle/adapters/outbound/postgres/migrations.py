@@ -1,7 +1,8 @@
 """Applies the Flyway SQL files in version order and records them in `flyway_schema_history`.
 
 The table and checksum follow Flyway's layout, so a later Flyway CLI run sees the same history.
-Checksums are CRC32 over the file bytes, stored as signed 32-bit integers.
+The checksum is Flyway's: a CRC32 over the content of each line, with line terminators and the
+byte-order mark removed, stored as a signed 32-bit integer.
 """
 
 from __future__ import annotations
@@ -58,9 +59,16 @@ def discover(directory: Path) -> list[MigrationFile]:
     return sorted(files, key=lambda migration: migration.sort_key)
 
 
+_LINE_BREAK = re.compile(r"\r\n|\r|\n")
+
+
 def checksum_of(path: Path) -> int:
-    value = zlib.crc32(path.read_bytes())
-    return value - (1 << 32) if value >= (1 << 31) else value
+    """Flyway's checksum for a SQL file. Matches the value `flyway validate` computes."""
+    text = path.read_bytes().decode("utf-8").removeprefix("\ufeff")
+    crc = 0
+    for line in _LINE_BREAK.split(text):
+        crc = zlib.crc32(line.encode("utf-8"), crc)
+    return crc - (1 << 32) if crc >= (1 << 31) else crc
 
 
 def apply_migrations(conn: psycopg.Connection, directory: Path) -> list[str]:

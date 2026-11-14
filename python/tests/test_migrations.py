@@ -39,3 +39,17 @@ def test_changed_migration_is_rejected(settings, tmp_path: Path):
         with psycopg.connect(settings.conninfo, autocommit=True) as conn:
             conn.execute("DROP TABLE IF EXISTS migration_probe")
             conn.execute("DELETE FROM flyway_schema_history WHERE version = '900'")
+
+
+def test_checksums_match_flyway_cli_values():
+    # Values reported by `flyway validate` for the shared migration files.
+    from minidoodle.adapters.outbound.postgres.migrations import checksum_of
+
+    expected = {
+        "V1__init.sql": 1535514983,
+        "V2__meetings.sql": -1280879932,
+        "V3__add_updated_at_to_users_and_calendars.sql": 1890710513,
+        "V4__outbox_events.sql": -1679587634,
+    }
+    for name, value in expected.items():
+        assert checksum_of(DEFAULT_MIGRATIONS_DIR / name) == value, name
