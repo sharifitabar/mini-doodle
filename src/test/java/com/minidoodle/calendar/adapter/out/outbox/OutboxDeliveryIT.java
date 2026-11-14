@@ -4,11 +4,14 @@ import com.minidoodle.calendar.application.port.out.EventOutbox;
 import com.minidoodle.calendar.application.port.out.EventPublisher;
 import com.minidoodle.calendar.domain.event.CalendarEvent;
 import com.minidoodle.calendar.domain.event.SlotCreated;
+import com.minidoodle.calendar.domain.event.SlotUpdated;
 import com.minidoodle.jooq.tables.Calendars;
 import com.minidoodle.jooq.tables.OutboxEvents;
 import com.minidoodle.jooq.tables.Users;
 import com.minidoodle.jooq.tables.records.OutboxEventsRecord;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -45,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OutboxDeliveryIT {
 
     private static final AtomicBoolean FAIL = new AtomicBoolean();
+    private static UUID failingEvent;
     private static final List<UUID> DELIVERED = new ArrayList<>();
 
     @TestConfiguration
@@ -55,7 +59,7 @@ class OutboxDeliveryIT {
         EventPublisher testPublisher() {
             LoggingEventPublisher logging = new LoggingEventPublisher();
             return message -> {
-                if (FAIL.get()) {
+                if (FAIL.get() || message.eventId().equals(failingEvent)) {
                     throw new IllegalStateException("publisher is not available");
                 }
                 DELIVERED.add(message.eventId());
@@ -86,6 +90,7 @@ class OutboxDeliveryIT {
                 .execute();
         DELIVERED.clear();
         FAIL.set(false);
+        failingEvent = null;
     }
 
     @AfterEach
@@ -95,14 +100,34 @@ class OutboxDeliveryIT {
                 .execute();
         dsl.deleteFrom(Users.USERS).where(Users.USERS.ID.eq(userId)).execute();
         FAIL.set(false);
+        failingEvent = null;
     }
 
     private UUID appendSlotCreated() {
+        return appendSlotCreated(UUID.randomUUID());
+    }
+
+    private UUID appendSlotCreated(UUID slotId) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        UUID slotId = UUID.randomUUID();
         CalendarEvent event =
                 new SlotCreated(
                         UUID.randomUUID(), calendarId, slotId, now.plusDays(1), 30, "FREE", now);
+        outbox.append(List.of(event));
+        return event.eventId();
+    }
+
+    private UUID appendSlotUpdated(UUID slotId) {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        CalendarEvent event =
+                new SlotUpdated(
+                        UUID.randomUUID(),
+                        calendarId,
+                        slotId,
+                        now.plusDays(1),
+                        60,
+                        "FREE",
+                        List.of("durationMinutes"),
+                        now);
         outbox.append(List.of(event));
         return event.eventId();
     }
@@ -118,6 +143,148 @@ class OutboxDeliveryIT {
                 dsl.selectFrom(OutboxEvents.OUTBOX_EVENTS)
                         .where(OutboxEvents.OUTBOX_EVENTS.CALENDAR_ID.eq(calendarId))
                         .and(OutboxEvents.OUTBOX_EVENTS.STATE.eq("PENDING")));
+    }
+
+    @Test
+    void failedEventBlocksItsSlotWhileAnotherSlotProceeds() {
+        UUID slotId = UUID.randomUUID();
+        UUID first = appendSlotCreated(slotId);
+        UUID second = appendSlotUpdated(slotId);
+        UUID unrelated = appendSlotCreated();
+        failingEvent = first;
+        double failedBefore = registry.get("minidoodle.outbox.failed").counter().count();
+
+        relay.runPoll();
+
+        assertThat(registry.get("minidoodle.outbox.pending").gauge().value()).isEqualTo(2);
+        assertThat(registry.get("minidoodle.outbox.failed").counter().count())
+                .isEqualTo(failedBefore + 1);
+        assertThat(DELIVERED).containsExactly(unrelated);
+        assertThat(row(first).getAttempts()).isEqualTo(1);
+        assertThat(row(second).getState()).isEqualTo("PENDING");
+        assertThat(row(second).getAttempts()).isZero();
+    }
+
+    @Test
+    void failedHeadBlocksItsSuccessorUntilRecoveryPreservesTheOriginalEvent() throws Exception {
+        UUID slotId = UUID.randomUUID();
+        UUID first = appendSlotCreated(slotId);
+        UUID second = appendSlotUpdated(slotId);
+        OutboxEventsRecord original = row(first);
+        failingEvent = first;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            relay.pollOnce();
+        }
+        assertThat(row(first).getState()).isEqualTo("FAILED");
+        UUID unrelated = appendSlotCreated();
+        relay.pollOnce();
+        assertThat(DELIVERED).containsExactly(unrelated);
+        assertThat(row(second).getAttempts()).isZero();
+
+        recover(first);
+
+        OutboxEventsRecord recovered = row(first);
+        assertThat(recovered.getId()).isEqualTo(original.getId());
+        assertThat(recovered.getEventId()).isEqualTo(original.getEventId());
+        assertThat(recovered.getPayload()).isEqualTo(original.getPayload());
+        assertThat(recovered.getEventType()).isEqualTo(original.getEventType());
+        assertThat(recovered.getSchemaVersion()).isEqualTo(original.getSchemaVersion());
+        assertThat(recovered.getAggregateType()).isEqualTo(original.getAggregateType());
+        assertThat(recovered.getAggregateId()).isEqualTo(original.getAggregateId());
+        assertThat(recovered.getCalendarId()).isEqualTo(original.getCalendarId());
+        assertThat(recovered.getOccurredAt()).isEqualTo(original.getOccurredAt());
+        assertThat(recovered.getCreatedAt()).isEqualTo(original.getCreatedAt());
+        assertThat(recovered.getAttempts()).isZero();
+        assertThat(recovered.getLastError()).isNull();
+        assertThat(recovered.getFailedAt()).isNull();
+        assertThat(recovered.getPublishedAt()).isNull();
+        failingEvent = null;
+        relay.pollOnce();
+        assertThat(DELIVERED).containsExactly(unrelated, first);
+        relay.pollOnce();
+        assertThat(DELIVERED).containsExactly(unrelated, first, second);
+        recover(second);
+        assertThat(row(second).getState()).isEqualTo("PUBLISHED");
+        String diagnostics = Files.readString(Path.of("ops/outbox/diagnostics.sql"));
+        dsl.connection(
+                connection -> {
+                    try (var statement = connection.createStatement()) {
+                        statement.execute(diagnostics);
+                    }
+                });
+    }
+
+    private void recover(UUID eventId) throws Exception {
+        String sql = Files.readString(Path.of("ops/outbox/recover.sql"));
+        dsl.connection(
+                connection -> {
+                    try (var statement = connection.createStatement()) {
+                        statement.execute("SET app.outbox_recovery_event_id = '" + eventId + "'");
+                        statement.execute(sql);
+                    }
+                });
+    }
+
+    @Test
+    void blockedRowsDoNotConsumeTheBatchLimit() {
+        UUID slotId = UUID.randomUUID();
+        UUID first = appendSlotCreated(slotId);
+        for (int index = 0; index < 60; index++) {
+            appendSlotUpdated(slotId);
+        }
+        UUID unrelated = appendSlotCreated();
+        failingEvent = first;
+
+        relay.pollOnce();
+
+        assertThat(DELIVERED).containsExactly(unrelated);
+        assertThat(pendingRows()).isEqualTo(61);
+    }
+
+    @Test
+    void recoveryStartsANewAttemptCycleAndIgnoresOtherStates() throws Exception {
+        UUID first = appendSlotCreated();
+        failingEvent = first;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            relay.pollOnce();
+        }
+        double failedBefore = registry.get("minidoodle.outbox.failed").counter().count();
+        recover(first);
+        recover(UUID.randomUUID());
+        for (int attempt = 0; attempt < 4; attempt++) {
+            relay.pollOnce();
+        }
+        assertThat(row(first).getState()).isEqualTo("PENDING");
+        assertThat(row(first).getAttempts()).isEqualTo(4);
+        recover(first);
+        assertThat(row(first).getAttempts()).isEqualTo(4);
+        relay.pollOnce();
+        assertThat(row(first).getState()).isEqualTo("FAILED");
+        assertThat(row(first).getAttempts()).isEqualTo(5);
+        assertThat(registry.get("minidoodle.outbox.failed").counter().count())
+                .isEqualTo(failedBefore + 5);
+    }
+
+    @Test
+    void successfulEventsOfOneSlotNeedSeparatePollsAndRemainVisibleInTheGauge() {
+        UUID slotId = UUID.randomUUID();
+        UUID first = appendSlotCreated(slotId);
+        UUID second = appendSlotUpdated(slotId);
+        double publishedBefore = registry.get("minidoodle.outbox.published").counter().count();
+        double failedBefore = registry.get("minidoodle.outbox.failed").counter().count();
+
+        relay.runPoll();
+
+        assertThat(DELIVERED).containsExactly(first);
+        assertThat(row(second).getState()).isEqualTo("PENDING");
+        assertThat(registry.get("minidoodle.outbox.pending").gauge().value()).isEqualTo(1);
+        relay.runPoll();
+        assertThat(DELIVERED).containsExactly(first, second);
+        assertThat(registry.get("minidoodle.outbox.pending").gauge().value()).isZero();
+        assertThat(registry.get("minidoodle.outbox.published").counter().count())
+                .isEqualTo(publishedBefore + 2);
+        assertThat(registry.get("minidoodle.outbox.failed").counter().count())
+                .isEqualTo(failedBefore);
     }
 
     @Test

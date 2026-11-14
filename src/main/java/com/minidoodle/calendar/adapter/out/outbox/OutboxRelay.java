@@ -61,7 +61,7 @@ class OutboxRelay {
         Integer read =
                 transactions.execute(
                         status -> {
-                            List<OutboxMessage> batch = outbox.nextPending(properties.batchSize());
+                            List<OutboxMessage> batch = outbox.nextEligible(properties.batchSize());
                             for (OutboxMessage message : batch) {
                                 deliver(message);
                             }
