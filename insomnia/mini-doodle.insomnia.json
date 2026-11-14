@@ -1,0 +1,335 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-13T11:32:30.681256Z",
+  "__export_source": "mini-doodle:generated",
+  "resources": [
+    {
+      "_id": "wrk_minidoodle",
+      "_type": "workspace",
+      "name": "mini-doodle",
+      "description": "Mini Doodle API: time slots, meetings and availability"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_minidoodle",
+      "name": "Base Environment",
+      "data": {}
+    },
+    {
+      "_id": "env_local",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "local",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "user_id": "11111111-1111-1111-1111-111111111111",
+        "slot_id": ""
+      }
+    },
+    {
+      "_id": "env_docker",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "docker",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "user_id": "11111111-1111-1111-1111-111111111111",
+        "slot_id": ""
+      }
+    },
+    {
+      "_id": "fld_slots",
+      "_type": "request_group",
+      "parentId": "wrk_minidoodle",
+      "name": "Time Slots"
+    },
+    {
+      "_id": "fld_meetings",
+      "_type": "request_group",
+      "parentId": "wrk_minidoodle",
+      "name": "Meetings"
+    },
+    {
+      "_id": "fld_avail",
+      "_type": "request_group",
+      "parentId": "wrk_minidoodle",
+      "name": "Availability"
+    },
+    {
+      "_id": "req_create_slot",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "Create slot",
+      "description": "Copy the returned id into the slot_id environment variable.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/slots",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"startAt\": \"2031-01-15T10:00:00Z\",\n  \"durationMinutes\": 60\n}"
+      }
+    },
+    {
+      "_id": "req_list_slots",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "List slots",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/slots?limit=20&offset=0",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_list_free_slots",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "List FREE slots in a window",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/slots?from=2031-01-15T00:00:00Z&to=2031-01-16T00:00:00Z&status=FREE",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_get_slot",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "Get slot",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_patch_duration",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "Change slot duration",
+      "description": "",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"durationMinutes\": 90\n}"
+      }
+    },
+    {
+      "_id": "req_patch_move",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "Move slot start",
+      "description": "",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"startAt\": \"2031-01-15T11:00:00Z\"\n}"
+      }
+    },
+    {
+      "_id": "req_patch_status",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "Set slot status BUSY",
+      "description": "",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"status\": \"BUSY\"\n}"
+      }
+    },
+    {
+      "_id": "req_delete_slot",
+      "_type": "request",
+      "parentId": "fld_slots",
+      "name": "Delete slot",
+      "description": "",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_book_meeting",
+      "_type": "request",
+      "parentId": "fld_meetings",
+      "name": "Book meeting",
+      "description": "",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}/meeting",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Sprint planning\",\n  \"description\": \"Plan the next two weeks\",\n  \"participants\": [\n    {\n      \"name\": \"Ada\",\n      \"email\": \"ada@example.com\"\n    },\n    {\n      \"name\": \"Grace\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "_id": "req_get_meeting",
+      "_type": "request",
+      "parentId": "fld_meetings",
+      "name": "Get meeting",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}/meeting",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_cancel_meeting",
+      "_type": "request",
+      "parentId": "fld_meetings",
+      "name": "Cancel meeting",
+      "description": "",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/api/v1/slots/{{ _.slot_id }}/meeting",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_avail_day",
+      "_type": "request",
+      "parentId": "fld_avail",
+      "name": "Availability for one day",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/availability?from=2031-01-15T00:00:00Z&to=2031-01-16T00:00:00Z",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    },
+    {
+      "_id": "req_avail_week",
+      "_type": "request",
+      "parentId": "fld_avail",
+      "name": "Availability for one week",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/v1/availability?from=2031-01-15T00:00:00Z&to=2031-01-22T00:00:00Z",
+      "headers": [
+        {
+          "name": "X-User-Id",
+          "value": "{{ _.user_id }}"
+        }
+      ],
+      "parameters": [],
+      "authentication": {},
+      "settings": {}
+    }
+  ]
+}

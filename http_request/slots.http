@@ -1,0 +1,59 @@
+### Create a time slot (saves the new slot id as {{slotId}} for the other files)
+POST {{baseUrl}}/api/v1/slots
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "startAt": "2031-01-15T10:00:00Z",
+  "durationMinutes": 60
+}
+
+> {%
+    client.global.set("slotId", response.body.id);
+    client.test("Slot created", function () {
+        client.assert(response.status === 201, "Expected 201");
+    });
+%}
+
+### List the caller's slots (first page)
+GET {{baseUrl}}/api/v1/slots?limit=20&offset=0
+X-User-Id: {{userId}}
+
+### List slots in a time window, FREE only
+GET {{baseUrl}}/api/v1/slots?from=2031-01-15T00:00:00Z&to=2031-01-16T00:00:00Z&status=FREE
+X-User-Id: {{userId}}
+
+### Get one slot
+GET {{baseUrl}}/api/v1/slots/{{slotId}}
+X-User-Id: {{userId}}
+
+### Change the duration of a slot (partial update)
+PATCH {{baseUrl}}/api/v1/slots/{{slotId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "durationMinutes": 90
+}
+
+### Move the slot to another start time
+PATCH {{baseUrl}}/api/v1/slots/{{slotId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "startAt": "2031-01-15T11:00:00Z"
+}
+
+### Mark the slot as BUSY manually
+PATCH {{baseUrl}}/api/v1/slots/{{slotId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "status": "BUSY"
+}
+
+### Delete a slot (only when it holds no meeting)
+DELETE {{baseUrl}}/api/v1/slots/{{slotId}}
+X-User-Id: {{userId}}

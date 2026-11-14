@@ -1,0 +1,7 @@
+### Availability for one day (frame is [from, to), at most 31 days)
+GET {{baseUrl}}/api/v1/availability?from=2031-01-15T00:00:00Z&to=2031-01-16T00:00:00Z
+X-User-Id: {{userId}}
+
+### Availability for one week
+GET {{baseUrl}}/api/v1/availability?from=2031-01-15T00:00:00Z&to=2031-01-22T00:00:00Z
+X-User-Id: {{userId}}

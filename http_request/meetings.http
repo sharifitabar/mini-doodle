@@ -1,0 +1,21 @@
+### Book a meeting on {{slotId}} (slot must exist and be FREE)
+POST {{baseUrl}}/api/v1/slots/{{slotId}}/meeting
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "title": "Sprint planning",
+  "description": "Plan the next two weeks",
+  "participants": [
+    { "name": "Ada", "email": "ada@example.com" },
+    { "name": "Grace" }
+  ]
+}
+
+### Get the meeting on {{slotId}}
+GET {{baseUrl}}/api/v1/slots/{{slotId}}/meeting
+X-User-Id: {{userId}}
+
+### Cancel the meeting (the slot becomes FREE again)
+DELETE {{baseUrl}}/api/v1/slots/{{slotId}}/meeting
+X-User-Id: {{userId}}
