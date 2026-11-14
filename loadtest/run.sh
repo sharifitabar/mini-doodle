@@ -35,6 +35,15 @@ Examples:
   ./loadtest/run.sh                # full run (100 users, 5 min steady)
   ./loadtest/run.sh --smoke        # wiring check in ~1 minute
   ./loadtest/run.sh --no-reset     # continue an already-provisioned dataset
+
+Environment:
+  LOADTEST_HOST_URL  Address of the service for the readiness check (default http://localhost:8080).
+  K6_BASE_URL        Address of the service for k6, as the k6 container sees it (default http://app:8080).
+  LOADTEST_DB        Database that the service uses (default minidoodle).
+
+Run the test against the Go service:
+  LOADTEST_HOST_URL=http://localhost:8082 K6_BASE_URL=http://go-app:8082 \
+  LOADTEST_DB=minidoodle_go ./loadtest/run.sh --smoke
 USAGE
 }
 
@@ -166,7 +175,7 @@ fi
 # a space and offset (e.g. 2026-09-23 10:00:00+00), which Spring rejects.
 echo "==> Resolving availability window from seeded data..."
 WINDOW_RAW=$(
-  docker compose exec -T db psql -U minidoodle -d minidoodle -tA -F'|' -c "
+  docker compose exec -T db psql -U minidoodle -d "${LOADTEST_DB:-minidoodle}" -tA -F'|' -c "
     SELECT
       to_char(min(s.start_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS') || 'Z',
       to_char(max(s.start_at) AT TIME ZONE 'UTC' + interval '1 hour', 'YYYY-MM-DD\"T\"HH24:MI:SS') || 'Z'

@@ -106,7 +106,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count[1m])) by (status)",
+          "expr": "sum(rate(http_server_requests_seconds_count{impl=~\"$impl\"}[1m])) by (status)",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -199,7 +199,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[1m])) by (le, uri, method))",
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{impl=~\"$impl\"}[1m])) by (le, uri, method))",
           "legendFormat": "p95 {{method}} {{uri}}",
           "refId": "A"
         }
@@ -292,7 +292,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[1m])) / sum(rate(http_server_requests_seconds_count[1m]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{impl=~\"$impl\", status=~\"5..\"}[1m])) / sum(rate(http_server_requests_seconds_count{impl=~\"$impl\"}[1m]))",
           "legendFormat": "error rate",
           "refId": "A"
         }
@@ -381,7 +381,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(minidoodle_slots_created_total[1m]))",
+          "expr": "sum(rate(minidoodle_slots_total{impl=~\"$impl\"}[1m]))",
           "legendFormat": "slots created",
           "refId": "A"
         },
@@ -390,7 +390,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(minidoodle_slots_deleted_total[1m]))",
+          "expr": "sum(rate(minidoodle_slots_deleted_total{impl=~\"$impl\"}[1m]))",
           "legendFormat": "slots deleted",
           "refId": "B"
         }
@@ -479,7 +479,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(minidoodle_meetings_created_total[1m]))",
+          "expr": "sum(rate(minidoodle_meetings_booked_total{impl=~\"$impl\"}[1m]))",
           "legendFormat": "meetings created",
           "refId": "A"
         },
@@ -488,7 +488,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(minidoodle_meetings_deleted_total[1m]))",
+          "expr": "sum(rate(minidoodle_meetings_cancelled_total{impl=~\"$impl\"}[1m]))",
           "legendFormat": "meetings deleted",
           "refId": "B"
         }
@@ -577,7 +577,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(minidoodle_availability_query_total[1m]))",
+          "expr": "sum(rate(minidoodle_availability_queries_total{impl=~\"$impl\"}[1m]))",
           "legendFormat": "availability queries",
           "refId": "A"
         }
@@ -666,7 +666,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "jvm_threads_live_threads",
+          "expr": "jvm_threads_live_threads{impl=~\"$impl\"}",
           "legendFormat": "live threads",
           "refId": "A"
         },
@@ -675,7 +675,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "process_cpu_usage",
+          "expr": "process_cpu_usage{impl=~\"$impl\"}",
           "legendFormat": "cpu",
           "refId": "B"
         }
@@ -693,7 +693,37 @@
     "slo"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "PBFA97CFB590B2093"
+        },
+        "definition": "label_values(http_server_requests_seconds_count, impl)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Implementation",
+        "multi": true,
+        "name": "impl",
+        "options": [],
+        "query": "label_values(http_server_requests_seconds_count, impl)",
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
   },
   "time": {
     "from": "now-30m",

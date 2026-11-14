@@ -130,7 +130,8 @@ services:
       - psql
       - --host=db
       - --username=minidoodle
-      - --dbname=minidoodle
+      # The database of the service under test. The Go service uses minidoodle_go. See run.sh.
+      - --dbname=${LOADTEST_DB:-minidoodle}
       - --no-password
       - --set=ON_ERROR_STOP=1
       - --set=user_count=${SEED_USERS:-100}
