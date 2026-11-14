@@ -56,9 +56,10 @@ func (u *UnitOfWork) run(
 	}
 
 	session := application.Session{
-		Slots:     slotRepository{tx: tx},
-		Meetings:  meetingRepository{tx: tx},
-		Calendars: calendarDirectory{tx: tx},
+		Slots:        slotRepository{tx: tx},
+		Meetings:     meetingRepository{tx: tx},
+		Availability: availabilityRepository{tx: tx},
+		Calendars:    calendarDirectory{tx: tx},
 	}
 	if err := fn(ctx, session); err != nil {
 		rollback(ctx, tx)

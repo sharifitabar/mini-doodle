@@ -65,7 +65,7 @@ func serve(t *testing.T, slots fakeSlots, method, path, body string, headers map
 		req.Header.Set(k, v)
 	}
 	rec := httptest.NewRecorder()
-	httpadapter.NewHandler(fakePinger{}, slots, nil).ServeHTTP(rec, req)
+	httpadapter.NewHandler(fakePinger{}, httpadapter.Services{Slots: slots}).ServeHTTP(rec, req)
 	return rec
 }
 

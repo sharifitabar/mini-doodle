@@ -59,7 +59,7 @@ func serveMeeting(t *testing.T, meetings *fakeMeetings, method, body string, hea
 		req.Header.Set(k, v)
 	}
 	rec := httptest.NewRecorder()
-	httpadapter.NewHandler(fakePinger{}, nil, meetings).ServeHTTP(rec, req)
+	httpadapter.NewHandler(fakePinger{}, httpadapter.Services{Meetings: meetings}).ServeHTTP(rec, req)
 	return rec
 }
 
@@ -256,7 +256,7 @@ func TestMeetingRoutesNeedAValidSlotID(t *testing.T) {
 		req := httptest.NewRequest(method, "/api/v1/slots/nope/meeting", strings.NewReader(`{}`))
 		req.Header.Set("X-User-Id", callerID)
 		rec := httptest.NewRecorder()
-		httpadapter.NewHandler(fakePinger{}, nil, &fakeMeetings{}).ServeHTTP(rec, req)
+		httpadapter.NewHandler(fakePinger{}, httpadapter.Services{Meetings: &fakeMeetings{}}).ServeHTTP(rec, req)
 
 		wantProblem(t, rec, http.StatusBadRequest, "validation")
 	}

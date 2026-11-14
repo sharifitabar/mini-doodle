@@ -46,11 +46,19 @@ type MeetingRepository interface {
 	Delete(ctx context.Context, meeting *domain.Meeting) error
 }
 
+// AvailabilityRepository reads the slots that overlap a time frame.
+type AvailabilityRepository interface {
+	// FindOccupancies returns the slots of the calendar that overlap the frame, in start order.
+	// A slot is busy when it is marked BUSY or holds a meeting.
+	FindOccupancies(ctx context.Context, calendarID domain.CalendarID, frame domain.TimeFrame) ([]domain.Occupancy, error)
+}
+
 // Session gives access to the repositories inside one transaction.
 type Session struct {
-	Slots     SlotRepository
-	Meetings  MeetingRepository
-	Calendars CalendarDirectory
+	Slots        SlotRepository
+	Meetings     MeetingRepository
+	Availability AvailabilityRepository
+	Calendars    CalendarDirectory
 }
 
 // UnitOfWork runs a function in one transaction.

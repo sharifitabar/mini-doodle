@@ -25,8 +25,8 @@
 
 ## Milestone 4: specification 003
 
-- [ ] Add the availability calculation and its route.
-- [ ] Port the availability tests.
+- [x] Add the availability calculation and its route.
+- [x] Port the availability tests.
 
 ## Milestone 5: metrics
 

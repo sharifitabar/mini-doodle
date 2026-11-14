@@ -17,10 +17,15 @@ import (
 
 // NewHandler returns the HTTP handler of the service for a connection pool.
 func NewHandler(pool *pgxpool.Pool, settings config.Settings) http.Handler {
+	uow := postgres.NewUnitOfWork(pool)
 	slots := application.NewSlotService(
-		postgres.NewUnitOfWork(pool),
+		uow,
 		clock.System{},
 		domain.SlotLimits{MaxDurationMinutes: settings.SlotMaxDurationMinutes},
 	)
-	return httpadapter.NewHandler(pool, slots, slots)
+	return httpadapter.NewHandler(pool, httpadapter.Services{
+		Slots:        slots,
+		Meetings:     slots,
+		Availability: application.NewAvailabilityService(uow),
+	})
 }

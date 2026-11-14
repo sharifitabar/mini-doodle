@@ -15,12 +15,21 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
+// Services holds the use cases that the routes call. A route group whose use cases are nil
+// must not receive a request.
+type Services struct {
+	Slots        SlotUseCases
+	Meetings     MeetingUseCases
+	Availability AvailabilityUseCases
+}
+
 // NewHandler returns the HTTP handler for the service routes.
-func NewHandler(db Pinger, slots SlotUseCases, meetings MeetingUseCases) http.Handler {
+func NewHandler(db Pinger, services Services) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /actuator/health", healthHandler(db))
-	registerSlotRoutes(mux, slots)
-	registerMeetingRoutes(mux, meetings)
+	registerSlotRoutes(mux, services.Slots)
+	registerMeetingRoutes(mux, services.Meetings)
+	registerAvailabilityRoutes(mux, services.Availability)
 	return mux
 }
 
