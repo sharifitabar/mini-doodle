@@ -23,7 +23,7 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 }
 
 func TestHealthReturnsUpWhenDatabaseAnswers(t *testing.T) {
-	rec := get(t, httpadapter.NewHandler(fakePinger{}, nil), "/actuator/health")
+	rec := get(t, httpadapter.NewHandler(fakePinger{}, nil, nil), "/actuator/health")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -37,7 +37,7 @@ func TestHealthReturnsUpWhenDatabaseAnswers(t *testing.T) {
 }
 
 func TestHealthReturns503WhenDatabaseFails(t *testing.T) {
-	rec := get(t, httpadapter.NewHandler(fakePinger{err: errors.New("down")}, nil), "/actuator/health")
+	rec := get(t, httpadapter.NewHandler(fakePinger{err: errors.New("down")}, nil, nil), "/actuator/health")
 
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503", rec.Code)
@@ -49,7 +49,7 @@ func TestHealthReturns503WhenDatabaseFails(t *testing.T) {
 
 func TestHealthRejectsOtherMethods(t *testing.T) {
 	rec := httptest.NewRecorder()
-	httpadapter.NewHandler(fakePinger{}, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/actuator/health", nil))
+	httpadapter.NewHandler(fakePinger{}, nil, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/actuator/health", nil))
 
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("status = %d, want 405", rec.Code)

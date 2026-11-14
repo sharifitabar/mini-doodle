@@ -37,9 +37,19 @@ type CalendarDirectory interface {
 	CalendarFor(ctx context.Context, user domain.UserID) (domain.CalendarID, bool, error)
 }
 
+// MeetingRepository stores the meeting of a slot. The meeting is part of the TimeSlot aggregate,
+// so only the use cases of the slot service call it.
+type MeetingRepository interface {
+	// Insert stores the meeting and its participants in order.
+	Insert(ctx context.Context, meeting *domain.Meeting) error
+	// Delete removes the meeting and its participants.
+	Delete(ctx context.Context, meeting *domain.Meeting) error
+}
+
 // Session gives access to the repositories inside one transaction.
 type Session struct {
 	Slots     SlotRepository
+	Meetings  MeetingRepository
 	Calendars CalendarDirectory
 }
 

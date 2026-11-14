@@ -47,6 +47,13 @@ func (r slotRepository) Get(
 	if err != nil {
 		return nil, false, err
 	}
+	// With forUpdate the slot row is locked now. The meeting loads after the lock, so a writer
+	// sees the slot and its meeting in one state. New write paths must keep this order.
+	meeting, err := loadMeeting(ctx, r.tx, slot.ID())
+	if err != nil {
+		return nil, false, err
+	}
+	slot.AttachMeeting(meeting)
 	return slot, true, nil
 }
 
@@ -63,6 +70,12 @@ func (r slotRepository) Update(ctx context.Context, slot *domain.TimeSlot) error
 func (r slotRepository) Delete(ctx context.Context, id domain.SlotID, calendarID domain.CalendarID) error {
 	_, err := r.tx.Exec(ctx, "DELETE FROM time_slots WHERE id = $1 AND calendar_id = $2",
 		id.UUID(), calendarID.UUID())
+	if code, ok := sqlState(err); ok && code == sqlStateForeignKeyViolation {
+		// A meeting references the slot (ON DELETE RESTRICT). The service checks first.
+		// This is the backstop.
+		return domain.WrapError(domain.KindMeetingConflict,
+			"Slot has a meeting; cancel it before deleting the slot", err)
+	}
 	return err
 }
 

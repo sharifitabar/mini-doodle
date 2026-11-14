@@ -51,6 +51,7 @@ type TimeSlot struct {
 	status     SlotStatus
 	createdAt  time.Time
 	updatedAt  time.Time
+	meeting    *Meeting
 }
 
 // NewTimeSlot creates a FREE slot after it checks the duration limit and the start time.
@@ -95,6 +96,67 @@ func (s *TimeSlot) CreatedAt() time.Time { return s.createdAt }
 
 // UpdatedAt returns the instant of the last change.
 func (s *TimeSlot) UpdatedAt() time.Time { return s.updatedAt }
+
+// Meeting returns the meeting on the slot, or nil.
+func (s *TimeSlot) Meeting() *Meeting { return s.meeting }
+
+// AttachMeeting sets the stored meeting when the repository rebuilds the slot.
+// It does not change the status. Use Book to book a meeting.
+func (s *TimeSlot) AttachMeeting(m *Meeting) { s.meeting = m }
+
+// Book books a meeting on a free slot that holds none. The slot becomes BUSY.
+func (s *TimeSlot) Book(title, description string, participants []Participant, now time.Time) (*Meeting, error) {
+	if s.meeting != nil || s.status != SlotFree {
+		return nil, NewError(KindMeetingConflict, "Slot is not available for booking")
+	}
+	if !s.timeRange.start.After(now) {
+		return nil, NewError(KindInvalidSlot, "A slot that starts in the past cannot be booked")
+	}
+	meeting, err := NewMeeting(s.id, title, description, participants, now)
+	if err != nil {
+		return nil, err
+	}
+	s.meeting = meeting
+	s.status = SlotBusy
+	s.updatedAt = now
+	return meeting, nil
+}
+
+// RequireMeeting returns the meeting, or a not-found error when the slot holds none.
+func (s *TimeSlot) RequireMeeting() (*Meeting, error) {
+	if s.meeting == nil {
+		return nil, NewError(KindMeetingNotFound, fmt.Sprintf("No meeting on slot %s", s.id))
+	}
+	return s.meeting, nil
+}
+
+// CancelMeeting removes the meeting and returns the slot to FREE. It returns the removed meeting.
+func (s *TimeSlot) CancelMeeting(now time.Time) (*Meeting, error) {
+	cancelled, err := s.RequireMeeting()
+	if err != nil {
+		return nil, err
+	}
+	s.meeting = nil
+	s.status = SlotFree
+	s.updatedAt = now
+	return cancelled, nil
+}
+
+// EnsureEditable rejects a change of a slot that holds a meeting.
+func (s *TimeSlot) EnsureEditable() error {
+	if s.meeting != nil {
+		return NewError(KindMeetingConflict, "Slot has a meeting; cancel it before updating the slot")
+	}
+	return nil
+}
+
+// EnsureDeletable rejects the deletion of a slot that holds a meeting.
+func (s *TimeSlot) EnsureDeletable() error {
+	if s.meeting != nil {
+		return NewError(KindMeetingConflict, "Slot has a meeting; cancel it before deleting the slot")
+	}
+	return nil
+}
 
 // ChangeStatus sets the status. Setting the current status is a success that changes nothing,
 // and it leaves updatedAt unchanged.

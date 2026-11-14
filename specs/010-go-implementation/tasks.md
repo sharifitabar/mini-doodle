@@ -20,8 +20,8 @@
 
 ## Milestone 3: specification 002
 
-- [ ] Add the meeting, the booking rules, and the meeting routes.
-- [ ] Port the meeting concurrency tests.
+- [x] Add the meeting, the booking rules, and the meeting routes.
+- [x] Port the meeting concurrency tests.
 
 ## Milestone 4: specification 003
 

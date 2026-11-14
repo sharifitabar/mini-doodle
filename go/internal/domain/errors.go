@@ -16,6 +16,13 @@ const (
 	// KindSlotContention means a write lost a race with a concurrent transaction.
 	// The request was valid, so the client can send it again.
 	KindSlotContention
+	// KindInvalidMeeting means a meeting breaks a rule, such as a blank title.
+	KindInvalidMeeting
+	// KindMeetingConflict means the slot is not free, already holds a meeting, or a slot
+	// change conflicts with its meeting.
+	KindMeetingConflict
+	// KindMeetingNotFound means the slot holds no meeting.
+	KindMeetingNotFound
 )
 
 // Error is a rejected domain operation.

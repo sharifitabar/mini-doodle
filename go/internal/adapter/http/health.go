@@ -16,10 +16,11 @@ type Pinger interface {
 }
 
 // NewHandler returns the HTTP handler for the service routes.
-func NewHandler(db Pinger, slots SlotUseCases) http.Handler {
+func NewHandler(db Pinger, slots SlotUseCases, meetings MeetingUseCases) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /actuator/health", healthHandler(db))
 	registerSlotRoutes(mux, slots)
+	registerMeetingRoutes(mux, meetings)
 	return mux
 }
 

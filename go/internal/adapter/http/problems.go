@@ -50,6 +50,9 @@ var domainProblems = map[domain.Kind]problemKind{
 	domain.KindSlotContention: {
 		http.StatusServiceUnavailable, "slot-contention", "Slot write conflicts with a concurrent write",
 	},
+	domain.KindInvalidMeeting:  {http.StatusBadRequest, "invalid-meeting", "Invalid meeting"},
+	domain.KindMeetingConflict: {http.StatusConflict, "meeting-conflict", "Meeting conflict"},
+	domain.KindMeetingNotFound: {http.StatusNotFound, "meeting-not-found", "Meeting not found"},
 }
 
 // writeError answers a failed request with a problem response.

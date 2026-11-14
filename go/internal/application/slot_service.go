@@ -121,6 +121,9 @@ func (s *SlotService) UpdateSlot(
 		if err != nil {
 			return err
 		}
+		if err := slot.EnsureEditable(); err != nil {
+			return err
+		}
 		now := s.clock.Now()
 		if change.Start != nil || change.DurationMinutes != nil {
 			if err := slot.Reschedule(change.Start, change.DurationMinutes, now, s.limits); err != nil {
@@ -153,7 +156,91 @@ func (s *SlotService) DeleteSlot(ctx context.Context, caller domain.UserID, id d
 		if err != nil {
 			return err
 		}
+		if err := slot.EnsureDeletable(); err != nil {
+			return err
+		}
 		return tx.Slots.Delete(ctx, slot.ID(), calendarID)
+	})
+}
+
+// BookMeeting holds the details of a meeting to book.
+type BookMeeting struct {
+	Title        string
+	Description  string // an empty value means "none"
+	Participants []domain.Participant
+}
+
+// BookMeeting books a meeting on a free slot of the caller. The slot becomes BUSY.
+// It locks the slot row before it loads the meeting, so concurrent writes see one state.
+func (s *SlotService) BookMeeting(
+	ctx context.Context, caller domain.UserID, id domain.SlotID, cmd BookMeeting,
+) (*domain.TimeSlot, error) {
+	var booked *domain.TimeSlot
+	err := s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
+		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
+		if err != nil {
+			return err
+		}
+		slot, err := requireSlot(ctx, tx, id, calendarID, true)
+		if err != nil {
+			return err
+		}
+		meeting, err := slot.Book(cmd.Title, cmd.Description, cmd.Participants, s.clock.Now())
+		if err != nil {
+			return err
+		}
+		if err := tx.Slots.Update(ctx, slot); err != nil {
+			return err
+		}
+		if err := tx.Meetings.Insert(ctx, meeting); err != nil {
+			return err
+		}
+		booked = slot
+		return nil
+	})
+	return booked, err
+}
+
+// GetMeeting returns the slot that holds a meeting. It fails when the slot holds none.
+func (s *SlotService) GetMeeting(ctx context.Context, caller domain.UserID, id domain.SlotID) (*domain.TimeSlot, error) {
+	var found *domain.TimeSlot
+	err := s.uow.View(ctx, func(ctx context.Context, tx Session) error {
+		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
+		if err != nil {
+			return err
+		}
+		slot, err := requireSlot(ctx, tx, id, calendarID, false)
+		if err != nil {
+			return err
+		}
+		if _, err := slot.RequireMeeting(); err != nil {
+			return err
+		}
+		found = slot
+		return nil
+	})
+	return found, err
+}
+
+// CancelMeeting removes the meeting of a slot of the caller and returns the slot to FREE.
+func (s *SlotService) CancelMeeting(ctx context.Context, caller domain.UserID, id domain.SlotID) error {
+	return s.uow.Do(ctx, func(ctx context.Context, tx Session) error {
+		calendarID, err := calendarOf(ctx, tx.Calendars, caller)
+		if err != nil {
+			return err
+		}
+		slot, err := requireSlot(ctx, tx, id, calendarID, true)
+		if err != nil {
+			return err
+		}
+		meeting, err := slot.CancelMeeting(s.clock.Now())
+		if err != nil {
+			return err
+		}
+		if err := tx.Meetings.Delete(ctx, meeting); err != nil {
+			return err
+		}
+		return tx.Slots.Update(ctx, slot)
 	})
 }
 

@@ -11,6 +11,18 @@ type CalendarID uuid.UUID
 // SlotID identifies a time slot.
 type SlotID uuid.UUID
 
+// MeetingID identifies a meeting.
+type MeetingID uuid.UUID
+
+// NewMeetingID returns a random meeting identifier.
+func NewMeetingID() MeetingID { return MeetingID(uuid.New()) }
+
+// UUID returns the underlying value.
+func (id MeetingID) UUID() uuid.UUID { return uuid.UUID(id) }
+
+// String returns the canonical text form.
+func (id MeetingID) String() string { return uuid.UUID(id).String() }
+
 // NewSlotID returns a random slot identifier.
 func NewSlotID() SlotID { return SlotID(uuid.New()) }
 

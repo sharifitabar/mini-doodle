@@ -14,9 +14,14 @@ const contractFile = "../../../specs/001-time-slot-management/contracts/openapi.
 
 func loadContract(t *testing.T) *openapi3.T {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile(contractFile)
+	return loadContractFile(t, contractFile)
+}
+
+func loadContractFile(t *testing.T, file string) *openapi3.T {
+	t.Helper()
+	doc, err := openapi3.NewLoader().LoadFromFile(file)
 	if err != nil {
-		t.Fatalf("load %s: %v", contractFile, err)
+		t.Fatalf("load %s: %v", file, err)
 	}
 	return doc
 }

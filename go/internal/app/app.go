@@ -22,5 +22,5 @@ func NewHandler(pool *pgxpool.Pool, settings config.Settings) http.Handler {
 		clock.System{},
 		domain.SlotLimits{MaxDurationMinutes: settings.SlotMaxDurationMinutes},
 	)
-	return httpadapter.NewHandler(pool, slots)
+	return httpadapter.NewHandler(pool, slots, slots)
 }
