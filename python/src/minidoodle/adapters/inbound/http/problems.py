@@ -17,6 +17,7 @@ from minidoodle.domain.errors import (
     InvalidTimeFrameError,
     MeetingConflictError,
     MeetingNotFoundError,
+    SlotContentionError,
     SlotNotFoundError,
     SlotOverlapError,
 )
@@ -37,7 +38,18 @@ _DOMAIN_PROBLEMS: dict[type[DomainError], tuple[int, str, str]] = {
 }
 
 
-def problem(status: int, slug: str, title: str, detail: str, instance: str) -> JSONResponse:
+# Seconds a client waits before it sends a contended write again. The Java service sends the same value.
+RETRY_AFTER_SECONDS = "1"
+
+
+def problem(
+    status: int,
+    slug: str,
+    title: str,
+    detail: str,
+    instance: str,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     body: dict[str, Any] = {
         "type": PROBLEM_BASE + slug,
         "title": title,
@@ -45,12 +57,22 @@ def problem(status: int, slug: str, title: str, detail: str, instance: str) -> J
         "detail": detail,
         "instance": instance,
     }
-    return JSONResponse(status_code=status, content=body, media_type=PROBLEM_MEDIA_TYPE)
+    return JSONResponse(status_code=status, content=body, media_type=PROBLEM_MEDIA_TYPE, headers=headers)
 
 
 def register_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
+        if isinstance(exc, SlotContentionError):
+            # The request was valid, so the client may repeat it after the Retry-After delay.
+            return problem(
+                503,
+                "slot-contention",
+                "Slot write conflicts with a concurrent write",
+                str(exc),
+                request.url.path,
+                headers={"Retry-After": RETRY_AFTER_SECONDS},
+            )
         status, slug, title = _DOMAIN_PROBLEMS.get(type(exc), (500, "internal", "Internal error"))
         return problem(status, slug, title, str(exc), request.url.path)
 

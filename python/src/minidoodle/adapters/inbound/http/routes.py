@@ -40,6 +40,10 @@ def get_slot_service(request: Request) -> SlotService:
     responses={
         **_PROBLEM_RESPONSES,
         409: {"description": "Overlaps another slot", "content": {PROBLEM_MEDIA_TYPE: {}}},
+        503: {
+            "description": "Database contention aborted the write; retry after Retry-After",
+            "content": {PROBLEM_MEDIA_TYPE: {}},
+        },
     },
     summary="Create a time slot",
     operation_id="createSlot",
@@ -107,6 +111,10 @@ def get_slot(
         **_PROBLEM_RESPONSES,
         404: {"description": "Slot not found", "content": {PROBLEM_MEDIA_TYPE: {}}},
         409: {"description": "Overlaps another slot", "content": {PROBLEM_MEDIA_TYPE: {}}},
+        503: {
+            "description": "Database contention aborted the write; retry after Retry-After",
+            "content": {PROBLEM_MEDIA_TYPE: {}},
+        },
     },
     summary="Modify a slot's time, duration, and/or status",
     operation_id="updateSlot",

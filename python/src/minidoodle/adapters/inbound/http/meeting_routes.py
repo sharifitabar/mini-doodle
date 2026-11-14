@@ -30,6 +30,7 @@ _SLOT_ID = Annotated[UUID, Path(alias="slotId")]
         403: {"description": "Unknown caller", **_PROBLEM},
         404: {"description": "Slot not found", **_PROBLEM},
         409: {"description": "Slot is not free or already holds a meeting", **_PROBLEM},
+        503: {"description": "Database contention aborted the write; retry after Retry-After", **_PROBLEM},
     },
     summary="Book a meeting from an available slot",
     operation_id="bookMeeting",
@@ -78,6 +79,7 @@ def get_meeting(
     responses={
         403: {"description": "Unknown caller", **_PROBLEM},
         404: {"description": "Slot or meeting not found", **_PROBLEM},
+        503: {"description": "Database contention aborted the write; retry after Retry-After", **_PROBLEM},
     },
     summary="Cancel the meeting for a slot",
     operation_id="cancelMeeting",

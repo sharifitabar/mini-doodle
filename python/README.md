@@ -63,6 +63,12 @@ Failed events block later events of their Time Slot until an operator recovers t
 runbook in [`docs/operations/outbox-recovery.md`](../docs/operations/outbox-recovery.md). The scripts in
 `ops/outbox/` run unchanged against this service's database.
 
+## Migrations and contention
+
+The runner applies the same Flyway files as the Java service and records Flyway's checksums. `flyway validate`
+accepts a database that this service migrated. A deadlock or serialization failure in a write returns
+`503 Service Unavailable` with `Retry-After: 1`. The request is not retried inside the service.
+
 ## Layout
 
 ```

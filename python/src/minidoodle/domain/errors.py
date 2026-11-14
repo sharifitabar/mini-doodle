@@ -39,3 +39,7 @@ class MeetingConflictError(DomainError):
 
 class MeetingNotFoundError(DomainError):
     """The slot holds no meeting."""
+
+
+class SlotContentionError(DomainError):
+    """A write lost a race with a concurrent transaction. The request is valid and may be sent again."""
