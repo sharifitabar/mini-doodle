@@ -60,6 +60,7 @@ func (u *UnitOfWork) run(
 		Meetings:     meetingRepository{tx: tx},
 		Availability: availabilityRepository{tx: tx},
 		Calendars:    calendarDirectory{tx: tx},
+		Outbox:       outboxRepository{tx: tx},
 	}
 	if err := fn(ctx, session); err != nil {
 		rollback(ctx, tx)

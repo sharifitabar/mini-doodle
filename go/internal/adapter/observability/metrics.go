@@ -57,10 +57,17 @@ type Metrics struct {
 	meetingsCancelled   prometheus.Counter
 	availabilityQueries prometheus.Counter
 
+	outboxPublished prometheus.Counter
+	outboxFailed    prometheus.Counter
+	outboxPending   prometheus.Gauge
+
 	timers map[application.Operation]*timer
 }
 
-var _ application.Metrics = (*Metrics)(nil)
+var (
+	_ application.Metrics       = (*Metrics)(nil)
+	_ application.OutboxMetrics = (*Metrics)(nil)
+)
 
 // New returns the metrics with a registry of its own.
 func New() *Metrics { return newMetrics(time.Now) }
@@ -95,9 +102,16 @@ func newMetrics(now func() time.Time) *Metrics {
 		meetingsCancelled:   counter("minidoodle_meetings_cancelled_total", "Number of meetings cancelled"),
 		availabilityQueries: counter("minidoodle_availability_queries_total", "Number of availability queries"),
 
+		outboxPublished: counter("minidoodle_outbox_published_total", "Number of events delivered to the delivery target"),
+		outboxFailed:    counter("minidoodle_outbox_failed_total", "Number of failed delivery attempts"),
+		outboxPending: prometheus.NewGauge(prometheus.GaugeOpts{
+			Name: "minidoodle_outbox_pending",
+			Help: "Number of events that wait for delivery",
+		}),
+
 		timers: make(map[application.Operation]*timer, len(timerSpecs)),
 	}
-	reg.MustRegister(m.httpDuration, m.httpMax)
+	reg.MustRegister(m.httpDuration, m.httpMax, m.outboxPending)
 
 	for op, spec := range timerSpecs {
 		t := &timer{
@@ -139,6 +153,15 @@ func (m *Metrics) MeetingCancelled() { m.meetingsCancelled.Inc() }
 
 // AvailabilityQueried counts an availability query.
 func (m *Metrics) AvailabilityQueried() { m.availabilityQueries.Inc() }
+
+// Published counts one event that the delivery target received.
+func (m *Metrics) Published() { m.outboxPublished.Inc() }
+
+// Failed counts one failed delivery attempt.
+func (m *Metrics) Failed() { m.outboxFailed.Inc() }
+
+// Pending sets the number of events that wait for delivery, including blocked events.
+func (m *Metrics) Pending(count int) { m.outboxPending.Set(float64(count)) }
 
 // Observe records the duration of one call of the operation.
 func (m *Metrics) Observe(op application.Operation, elapsed time.Duration) {

@@ -34,6 +34,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: settings.LogLevel})))
+
 	connString, err := settings.ConnString()
 	if err != nil {
 		return err
@@ -58,9 +60,27 @@ func run() error {
 		slog.Info("demo data seeded")
 	}
 
+	service := app.New(pool, settings, nil)
+	if err := service.Relay.Validate(); err != nil {
+		return err
+	}
+
+	// The relay delivers the saved events in the background. It stops with the service, and the
+	// pool closes only after the relay has returned.
+	relayCtx, stopRelay := context.WithCancel(ctx)
+	relayDone := make(chan struct{})
+	go func() {
+		defer close(relayDone)
+		service.Relay.Run(relayCtx)
+	}()
+	defer func() {
+		stopRelay()
+		<-relayDone
+	}()
+
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", settings.ServerPort),
-		Handler:           app.NewHandler(pool, settings),
+		Handler:           service.Handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

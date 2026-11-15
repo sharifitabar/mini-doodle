@@ -30,9 +30,6 @@ func inScope(name string) bool {
 	return strings.HasPrefix(name, "minidoodle_") || strings.HasPrefix(name, "http_server_requests_seconds")
 }
 
-// deferredToOutbox lists the families of the outbox. The outbox is milestone 6 of specification 010.
-func deferredToOutbox(name string) bool { return strings.HasPrefix(name, "minidoodle_outbox_") }
-
 func readJavaFamilies(t *testing.T) map[string]familyInfo {
 	t.Helper()
 	file, err := os.Open(javaFamiliesFile)
@@ -178,7 +175,7 @@ func TestMetricFamiliesMatchTheJavaService(t *testing.T) {
 
 	checked := 0
 	for name, want := range java {
-		if !inScope(name) || deferredToOutbox(name) {
+		if !inScope(name) {
 			continue
 		}
 		checked++
@@ -202,7 +199,7 @@ func TestMetricFamiliesMatchTheJavaService(t *testing.T) {
 
 	// Go must not publish a family in these namespaces that the Java service lacks.
 	for name := range families {
-		if _, known := java[name]; !known && inScope(name) && !deferredToOutbox(name) {
+		if _, known := java[name]; !known && inScope(name) {
 			t.Errorf("the Go service publishes %s, which the Java service does not", name)
 		}
 	}

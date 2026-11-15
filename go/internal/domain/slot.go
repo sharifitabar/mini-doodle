@@ -52,21 +52,32 @@ type TimeSlot struct {
 	createdAt  time.Time
 	updatedAt  time.Time
 	meeting    *Meeting
+
+	// The aggregate records one event for each real change. The caller of DrainEvents saves the
+	// events in the transaction of the change (specification 008).
+	events    []CalendarEvent
+	changed   []string // the fields that an update changed, in order
+	changedAt time.Time
 }
 
 // NewTimeSlot creates a FREE slot after it checks the duration limit and the start time.
+// The slot records a SlotCreated event.
 func NewTimeSlot(calendarID CalendarID, r TimeRange, now time.Time, limits SlotLimits) (*TimeSlot, error) {
 	if err := validate(r, now, limits); err != nil {
 		return nil, err
 	}
-	return &TimeSlot{
+	slot := &TimeSlot{
 		id:         NewSlotID(),
 		calendarID: calendarID,
 		timeRange:  r,
 		status:     SlotFree,
 		createdAt:  now,
 		updatedAt:  now,
-	}, nil
+	}
+	slot.events = append(slot.events, SlotCreated{
+		eventEnvelope: newEnvelope(calendarID, slot.id, now), facts: factsOf(slot),
+	})
+	return slot, nil
 }
 
 // RestoreTimeSlot rebuilds a slot from stored data. It does not validate the data.
@@ -119,6 +130,12 @@ func (s *TimeSlot) Book(title, description string, participants []Participant, n
 	s.meeting = meeting
 	s.status = SlotBusy
 	s.updatedAt = now
+	s.events = append(s.events, MeetingBooked{
+		eventEnvelope:    newEnvelope(s.calendarID, s.id, now),
+		meetingID:        meeting.id,
+		title:            meeting.title,
+		participantCount: len(meeting.participants),
+	})
 	return meeting, nil
 }
 
@@ -139,6 +156,9 @@ func (s *TimeSlot) CancelMeeting(now time.Time) (*Meeting, error) {
 	s.meeting = nil
 	s.status = SlotFree
 	s.updatedAt = now
+	s.events = append(s.events, MeetingCancelled{
+		eventEnvelope: newEnvelope(s.calendarID, s.id, now), meetingID: cancelled.id,
+	})
 	return cancelled, nil
 }
 
@@ -166,6 +186,41 @@ func (s *TimeSlot) ChangeStatus(status SlotStatus, now time.Time) {
 	}
 	s.status = status
 	s.updatedAt = now
+	s.markChanged("status", now)
+}
+
+// RecordDeletion records a SlotDeleted event with the last values of the slot. The caller removes
+// the row in the same unit of work.
+func (s *TimeSlot) RecordDeletion(now time.Time) {
+	s.events = append(s.events, SlotDeleted{
+		eventEnvelope: newEnvelope(s.calendarID, s.id, now), facts: factsOf(s),
+	})
+}
+
+// DrainEvents returns the events of the changes since the last call and clears them. All fields
+// that an update changed give one SlotUpdated event, which comes after the other events.
+func (s *TimeSlot) DrainEvents() []CalendarEvent {
+	events := s.events
+	if len(s.changed) > 0 {
+		events = append(events, SlotUpdated{
+			eventEnvelope: newEnvelope(s.calendarID, s.id, s.changedAt),
+			facts:         factsOf(s),
+			changed:       append([]string(nil), s.changed...),
+		})
+	}
+	s.events, s.changed, s.changedAt = nil, nil, time.Time{}
+	return events
+}
+
+func (s *TimeSlot) markChanged(field string, at time.Time) {
+	for _, name := range s.changed {
+		if name == field {
+			s.changedAt = at
+			return
+		}
+	}
+	s.changed = append(s.changed, field)
+	s.changedAt = at
 }
 
 // Reschedule replaces the start and/or the duration. A nil value keeps the current value.
@@ -182,6 +237,12 @@ func (s *TimeSlot) Reschedule(start *time.Time, durationMinutes *int, now time.T
 	}
 	if next.Equal(s.timeRange) {
 		return nil
+	}
+	if !next.start.Equal(s.timeRange.start) {
+		s.markChanged("start_at", now)
+	}
+	if next.durationMinutes != s.timeRange.durationMinutes {
+		s.markChanged("duration_minutes", now)
 	}
 	s.timeRange = next
 	s.updatedAt = now

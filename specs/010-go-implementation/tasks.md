@@ -38,10 +38,10 @@
 
 ## Milestone 6: specifications 008 and 009
 
-- [ ] Add the outbox repository and the events written in the same transaction.
-- [ ] Add the relay with ordered delivery and one event for each time slot in a poll.
-- [ ] Add the log publisher, the outbox gauges, and the cleanup job.
-- [ ] Port the outbox tests.
+- [x] Add the outbox repository and the events written in the same transaction.
+- [x] Add the relay with ordered delivery and one event for each time slot in a poll.
+- [x] Add the log publisher, the outbox gauges, and the cleanup job.
+- [x] Port the outbox tests.
 
 ## Milestone 7: benchmark
 

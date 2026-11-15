@@ -61,6 +61,8 @@ The metric rule (FR-008) covers the `http_server_requests_seconds` families and 
 The Go service does not publish the JVM, Tomcat, HikariCP, and logging families, or the `http_server_requests_active_seconds` families.
 It publishes the Go runtime and process metrics instead.
 A counter of the Go service counts after the commit of the transaction. The Java service counts before the commit.
+The `start_at` field of an event payload has seconds in the Go service and in the Python service, for example `2039-03-01T09:00:00Z`.
+The Java service omits zero seconds, for example `2039-03-01T09:00Z`. All other event fields are equal.
 The availability response gives the frame in UTC, as the contract and the Java service do.
 The Python service gives the frame in the offset of the request.
 The Python service shows only its outbox gauges in the shared dashboards.

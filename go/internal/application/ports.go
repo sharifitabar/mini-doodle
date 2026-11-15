@@ -59,6 +59,7 @@ type Session struct {
 	Meetings     MeetingRepository
 	Availability AvailabilityRepository
 	Calendars    CalendarDirectory
+	Outbox       EventOutbox
 }
 
 // UnitOfWork runs a function in one transaction.

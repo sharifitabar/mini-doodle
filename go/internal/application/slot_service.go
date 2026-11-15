@@ -71,6 +71,9 @@ func (s *SlotService) CreateSlot(
 		if err := tx.Slots.Insert(ctx, slot); err != nil {
 			return err
 		}
+		if err := saveEvents(ctx, tx, slot); err != nil {
+			return err
+		}
 		created = slot
 		return nil
 	})
@@ -150,6 +153,9 @@ func (s *SlotService) UpdateSlot(
 		if err := tx.Slots.Update(ctx, slot); err != nil {
 			return err
 		}
+		if err := saveEvents(ctx, tx, slot); err != nil {
+			return err
+		}
 		updated = slot
 		return nil
 	})
@@ -173,7 +179,11 @@ func (s *SlotService) DeleteSlot(ctx context.Context, caller domain.UserID, id d
 		if err := slot.EnsureDeletable(); err != nil {
 			return err
 		}
-		return tx.Slots.Delete(ctx, slot.ID(), calendarID)
+		slot.RecordDeletion(s.clock.Now())
+		if err := tx.Slots.Delete(ctx, slot.ID(), calendarID); err != nil {
+			return err
+		}
+		return saveEvents(ctx, tx, slot)
 	})
 	if err == nil {
 		s.metrics.SlotDeleted()
@@ -212,6 +222,9 @@ func (s *SlotService) BookMeeting(
 			return err
 		}
 		if err := tx.Meetings.Insert(ctx, meeting); err != nil {
+			return err
+		}
+		if err := saveEvents(ctx, tx, slot); err != nil {
 			return err
 		}
 		booked = slot
@@ -267,12 +280,20 @@ func (s *SlotService) CancelMeeting(ctx context.Context, caller domain.UserID, i
 		if err := tx.Meetings.Delete(ctx, meeting); err != nil {
 			return err
 		}
-		return tx.Slots.Update(ctx, slot)
+		if err := tx.Slots.Update(ctx, slot); err != nil {
+			return err
+		}
+		return saveEvents(ctx, tx, slot)
 	})
 	if err == nil {
 		s.metrics.MeetingCancelled()
 	}
 	return err
+}
+
+// saveEvents writes the events of the change in the transaction of the change.
+func saveEvents(ctx context.Context, tx Session, slot *domain.TimeSlot) error {
+	return tx.Outbox.Append(ctx, slot.DrainEvents())
 }
 
 func calendarOf(ctx context.Context, calendars CalendarDirectory, caller domain.UserID) (domain.CalendarID, error) {

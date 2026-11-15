@@ -28,8 +28,10 @@ import (
 )
 
 var (
-	pool   *pgxpool.Pool
-	server *httptest.Server
+	pool         *pgxpool.Pool
+	server       *httptest.Server
+	service      *app.App
+	testSettings config.Settings
 )
 
 func TestMain(m *testing.M) {
@@ -73,7 +75,14 @@ func run(m *testing.M) int {
 	}
 	defer pool.Close()
 
-	server = httptest.NewServer(app.NewHandler(pool, config.Settings{SlotMaxDurationMinutes: 1440}))
+	// The defaults of the service: the limits of the Java service and the default outbox settings.
+	testSettings, err = config.Load(func(string) string { return "" })
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "settings:", err)
+		return 1
+	}
+	service = app.New(pool, testSettings, publisher)
+	server = httptest.NewServer(service.Handler)
 	defer server.Close()
 
 	return m.Run()

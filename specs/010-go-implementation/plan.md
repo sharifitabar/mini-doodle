@@ -49,6 +49,25 @@ The label `uri` holds the route template. An unknown path has `/**` and a wrong 
 Each timer is a summary with a `_max` gauge. The gauge keeps the maximum of a window of 2 minutes, as Micrometer does.
 The slot-created counter has the name `minidoodle_slots_total`, because the client library of the Java service removes the reserved `_created` suffix.
 
+## Outbox
+
+The `TimeSlot` aggregate records one event for each real change. `DrainEvents` returns them.
+One update that changes more than one field gives one `slot.updated` event with the list of changed fields.
+An update that changes no value gives no event.
+Each use case saves the events through the `EventOutbox` port in the transaction of the change.
+A failure of the change removes the events.
+
+The relay is in `adapter/outbox`. One delivery cycle is one transaction.
+The query selects only the earliest unresolved event of each time slot, so a failed event blocks the later events of its slot only (specification 009).
+The query applies the batch limit to eligible events and locks them with `FOR UPDATE SKIP LOCKED`.
+A publisher that fails or panics gives a failed attempt. The fifth failed attempt sets the state `FAILED`.
+The counters change after the commit of the cycle.
+A cycle that has started finishes when the service stops. A stop between the publisher and the commit sends the event again, so delivery is at least once.
+The log publisher follows `specs/008-domain-event-outbox/contracts/delivery-log.md`.
+The setting `LOG_LEVEL=debug` shows the payload entries.
+The settings `OUTBOX_POLL_INTERVAL`, `OUTBOX_BATCH_SIZE`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLEANUP_INTERVAL`, and `OUTBOX_RETENTION` have the names and the default values of the Java service.
+The tests run the SQL files in `ops/outbox` for diagnosis and recovery.
+
 ## Monitoring wiring
 
 Add a scrape job for `go-app:8082` and a scrape job for `python-app:8081` to `prometheus/prometheus.yml`.
