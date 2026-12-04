@@ -40,10 +40,6 @@ Environment:
   LOADTEST_HOST_URL  Address of the service for the readiness check (default http://localhost:8080).
   K6_BASE_URL        Address of the service for k6, as the k6 container sees it (default http://app:8080).
   LOADTEST_DB        Database that the service uses (default minidoodle).
-
-Run the test against the Go service:
-  LOADTEST_HOST_URL=http://localhost:8082 K6_BASE_URL=http://go-app:8082 \
-  LOADTEST_DB=minidoodle_go ./loadtest/run.sh --smoke
 USAGE
 }
 

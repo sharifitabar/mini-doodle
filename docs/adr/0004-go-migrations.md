@@ -1,7 +1,10 @@
 # ADR 0004: Migrations in the Go service
 
-Status: Accepted.
+Status: Superseded.
 Date: 2026-11-14
+
+On 2026-12-04, the project removed the Go and Python services.
+The Java service is the only service. This decision does not apply now.
 
 ## Context
 

@@ -3,9 +3,7 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  # The three implementations of the service. The impl label tells them apart, so one dashboard
-  # shows the Java, Python, and Go services side by side (specification 010). The Java and Go
-  # services publish the same metric names. The Python service publishes only the outbox gauges.
+  # The Grafana dashboards filter on the impl label.
   - job_name: minidoodle
     metrics_path: /actuator/prometheus
     static_configs:
@@ -13,22 +11,6 @@ scrape_configs:
           - app:8080
         labels:
           impl: java
-
-  - job_name: minidoodle-python
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets:
-          - python-app:8081
-        labels:
-          impl: python
-
-  - job_name: minidoodle-go
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets:
-          - go-app:8082
-        labels:
-          impl: go
 
   # Database-side pressure, so a load-test run can tell "the database was the bottleneck"
   # from "the service was the bottleneck" on one timeline (feature 007).
