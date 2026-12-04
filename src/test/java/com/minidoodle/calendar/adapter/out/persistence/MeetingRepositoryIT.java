@@ -56,7 +56,6 @@ class MeetingRepositoryIT extends PostgresIntegrationTest {
         SlotId slotId = insertSlot(caller.calendarId(), SlotStatus.FREE);
 
         assertThat(meetings.findBySlotId(slotId)).isEmpty();
-        assertThat(meetings.existsBySlotId(slotId)).isFalse();
     }
 
     @Test

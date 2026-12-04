@@ -10,9 +10,7 @@ import jakarta.validation.constraints.Min;
 
 /** Partial update of a slot: any subset of editable fields; omitted fields are unchanged. */
 public record UpdateSlotRequest(
-        SlotStatus status,
-        @Future OffsetDateTime startAt,
-        @Min(1) @MaxSlotDuration Integer durationMinutes) {
+        SlotStatus status, @Future OffsetDateTime startAt, @Min(1) Integer durationMinutes) {
 
     @AssertTrue(message = "at least one of status, startAt or durationMinutes must be provided")
     boolean isAnyFieldPresent() {

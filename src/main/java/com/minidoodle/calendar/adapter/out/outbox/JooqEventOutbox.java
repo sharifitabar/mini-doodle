@@ -28,6 +28,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Component
 class JooqEventOutbox implements EventOutbox {
 
+    /** The most rows that one cleanup statement removes, so it holds its locks briefly. */
+    static final int CLEANUP_BATCH_SIZE = 1000;
+
     private final DSLContext dsl;
     private final EventPayload payload;
 
@@ -163,7 +166,7 @@ class JooqEventOutbox implements EventOutbox {
                                         .eq("PUBLISHED")
                                         .and(OutboxEvents.OUTBOX_EVENTS.PUBLISHED_AT.lt(threshold)))
                         .orderBy(OutboxEvents.OUTBOX_EVENTS.ID.asc())
-                        .limit(1000)
+                        .limit(CLEANUP_BATCH_SIZE)
                         .fetch(OutboxEvents.OUTBOX_EVENTS.ID);
         if (ids.isEmpty()) {
             return 0;

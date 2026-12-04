@@ -15,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -178,6 +179,21 @@ class MeetingControllerBookIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void returnsConflictForSlotThatStarted() throws Exception {
+        Caller caller = createCaller();
+        OffsetDateTime anHourAgo = OffsetDateTime.now(ZoneOffset.UTC).minusHours(1);
+        UUID slotId = insertSlot(caller.calendarId(), SlotStatus.FREE, anHourAgo);
+
+        mockMvc.perform(
+                        post("/api/v1/slots/{id}/meeting", slotId)
+                                .header(HEADER, caller.userId().value())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(VALID_BODY))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value(endsWith("/meeting-conflict")));
+    }
+
+    @Test
     void rejectsSecondBookingOfSameSlot() throws Exception {
         Caller caller = createCaller();
         UUID slotId = insertSlot(caller.calendarId(), SlotStatus.FREE);
@@ -198,6 +214,10 @@ class MeetingControllerBookIT extends PostgresIntegrationTest {
     }
 
     private UUID insertSlot(CalendarId calendarId, SlotStatus status) {
+        return insertSlot(calendarId, status, OffsetDateTime.now(ZoneOffset.UTC).plusDays(1));
+    }
+
+    private UUID insertSlot(CalendarId calendarId, SlotStatus status, OffsetDateTime start) {
         UUID id = UUID.randomUUID();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         dsl.insertInto(TimeSlots.TIME_SLOTS)
@@ -209,7 +229,7 @@ class MeetingControllerBookIT extends PostgresIntegrationTest {
                         TimeSlots.TIME_SLOTS.STATUS,
                         TimeSlots.TIME_SLOTS.CREATED_AT,
                         TimeSlots.TIME_SLOTS.UPDATED_AT)
-                .values(id, calendarId.value(), now.plusDays(1), 60, status.name(), now, now)
+                .values(id, calendarId.value(), start, 60, status.name(), now, now)
                 .execute();
         return id;
     }

@@ -138,7 +138,8 @@ public final class TimeSlot {
 
     public Meeting book(
             String title, String description, List<Participant> participants, OffsetDateTime now) {
-        if (meeting != null || status != SlotStatus.FREE) {
+        Objects.requireNonNull(now, "now must not be null");
+        if (meeting != null || status != SlotStatus.FREE || !timeRange.start().isAfter(now)) {
             throw new MeetingConflictException("Slot is not available for booking");
         }
         Meeting created = Meeting.create(id, title, description, participants, now);

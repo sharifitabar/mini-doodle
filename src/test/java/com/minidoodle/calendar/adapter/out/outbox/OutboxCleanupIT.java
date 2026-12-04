@@ -1,6 +1,7 @@
 package com.minidoodle.calendar.adapter.out.outbox;
 
 import com.minidoodle.calendar.application.port.out.EventOutbox;
+import com.minidoodle.calendar.domain.event.CalendarEvent;
 import com.minidoodle.calendar.domain.event.SlotCreated;
 import com.minidoodle.jooq.tables.Calendars;
 import com.minidoodle.jooq.tables.OutboxEvents;
@@ -9,6 +10,7 @@ import com.minidoodle.jooq.tables.records.OutboxEventsRecord;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -89,6 +91,38 @@ class OutboxCleanupIT {
 
         assertThat(removed).isGreaterThanOrEqualTo(1);
         assertThat(row(old)).isNull();
+    }
+
+    @Test
+    void cleanupRemovesMoreThanOneBatchInOneRun() {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        List<CalendarEvent> events = new ArrayList<>();
+        for (int i = 0; i <= JooqEventOutbox.CLEANUP_BATCH_SIZE; i++) {
+            events.add(
+                    new SlotCreated(
+                            UUID.randomUUID(),
+                            calendarId,
+                            UUID.randomUUID(),
+                            now.plusDays(1),
+                            30,
+                            "FREE",
+                            now));
+        }
+        outbox.append(events);
+        dsl.update(OutboxEvents.OUTBOX_EVENTS)
+                .set(OutboxEvents.OUTBOX_EVENTS.STATE, "PUBLISHED")
+                .set(OutboxEvents.OUTBOX_EVENTS.PUBLISHED_AT, now.minusDays(8))
+                .where(OutboxEvents.OUTBOX_EVENTS.CALENDAR_ID.eq(calendarId))
+                .execute();
+
+        int removed = relay.cleanupOnce();
+
+        assertThat(removed).isGreaterThan(JooqEventOutbox.CLEANUP_BATCH_SIZE);
+        assertThat(
+                        dsl.fetchCount(
+                                OutboxEvents.OUTBOX_EVENTS,
+                                OutboxEvents.OUTBOX_EVENTS.CALENDAR_ID.eq(calendarId)))
+                .isZero();
     }
 
     @Test

@@ -87,7 +87,10 @@ class OutboxRelay {
         metrics.published();
     }
 
-    /** Removes published rows older than the retention interval. */
+    /**
+     * Removes all published rows older than the retention interval. Each statement removes one
+     * bounded batch in its own transaction, and the run continues while a batch is full.
+     */
     @Scheduled(fixedDelayString = "${app.outbox.cleanup-interval:1h}")
     public void runCleanup() {
         cleanupOnce();
@@ -95,7 +98,12 @@ class OutboxRelay {
 
     public int cleanupOnce() {
         OffsetDateTime threshold = OffsetDateTime.now(ZoneOffset.UTC).minus(properties.retention());
-        int removed = outbox.deletePublishedBefore(threshold);
+        int removed = 0;
+        int batch;
+        do {
+            batch = outbox.deletePublishedBefore(threshold);
+            removed += batch;
+        } while (batch == JooqEventOutbox.CLEANUP_BATCH_SIZE);
         if (removed > 0) {
             LOG.debug("event=outbox.cleanup removed={}", removed);
         }

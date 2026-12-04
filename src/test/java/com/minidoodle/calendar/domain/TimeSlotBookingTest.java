@@ -38,6 +38,19 @@ class TimeSlotBookingTest {
     }
 
     @Test
+    void slotThatStartedCannotBeBooked() {
+        TimeSlot slot = slot();
+        OffsetDateTime start = slot.timeRange().start();
+
+        assertThatThrownBy(() -> slot.book("Planning", null, PEOPLE, start))
+                .isInstanceOf(MeetingConflictException.class);
+        assertThatThrownBy(() -> slot.book("Planning", null, PEOPLE, start.plusMinutes(30)))
+                .isInstanceOf(MeetingConflictException.class);
+        assertThat(slot.findMeeting()).isEmpty();
+        assertThat(slot.status()).isEqualTo(SlotStatus.FREE);
+    }
+
+    @Test
     void manualBusySlotCannotBeBooked() {
         TimeSlot slot = slot();
         slot.changeStatus(SlotStatus.BUSY, NOW);

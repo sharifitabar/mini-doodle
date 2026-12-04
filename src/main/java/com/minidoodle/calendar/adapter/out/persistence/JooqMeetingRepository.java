@@ -130,13 +130,6 @@ class JooqMeetingRepository {
         }
     }
 
-    public boolean existsBySlotId(SlotId slotId) {
-        return dsl.fetchExists(
-                dsl.selectOne()
-                        .from(Meetings.MEETINGS)
-                        .where(Meetings.MEETINGS.SLOT_ID.eq(slotId.value())));
-    }
-
     public void deleteBySlotId(SlotId slotId) {
         dsl.deleteFrom(Meetings.MEETINGS)
                 .where(Meetings.MEETINGS.SLOT_ID.eq(slotId.value()))
