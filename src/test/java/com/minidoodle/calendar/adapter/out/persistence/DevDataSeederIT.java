@@ -1,4 +1,4 @@
-package com.minidoodle.shared.config;
+package com.minidoodle.calendar.adapter.out.persistence;
 
 import com.minidoodle.jooq.tables.Calendars;
 import com.minidoodle.jooq.tables.Users;

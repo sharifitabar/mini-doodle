@@ -5,6 +5,8 @@ The domain and application ports depend only on Java and core types.
 Application services keep Spring service and transaction annotations as an explicit configuration compromise.
 Outbound adapters implement configuration and observability. The application depends on their ports.
 Web adapters call inbound ports and map core results to HTTP data transfer objects (DTOs).
+Only outbound adapters use jOOQ and the generated table classes. Thus, each table has one owner.
+An ArchUnit rule enforces this limit. The demo data seeder is part of the persistence adapter.
 
 ## Slot and meeting consistency
 

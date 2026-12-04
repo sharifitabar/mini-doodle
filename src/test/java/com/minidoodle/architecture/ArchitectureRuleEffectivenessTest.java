@@ -62,6 +62,13 @@ class ArchitectureRuleEffectivenessTest {
     }
 
     @Test
+    void thePersistenceRuleRejectsGeneratedTablesOutsideOutboundAdapters() {
+        assertRuleRejects(
+                ArchitectureRules.PERSISTENCE_STAYS_IN_OUTBOUND_ADAPTERS,
+                "SharedReachingForGeneratedTables");
+    }
+
+    @Test
     void theCycleRuleRejectsTwoPackagesThatReferenceEachOther() {
         assertRuleRejects(
                 ArchitectureRules.THE_CONTEXT_HAS_NO_PACKAGE_CYCLES, "Cycle", CYCLE_FIXTURES);

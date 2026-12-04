@@ -108,6 +108,19 @@ final class ArchitectureRules {
                     .because("shared infrastructure is a leaf: it may depend on the domain only");
 
     /**
+     * Only outbound adapters reach the database through jOOQ or its generated tables, so each table
+     * keeps one owner. The generated package itself is exempt: it is jOOQ's own output.
+     */
+    static final ArchRule PERSISTENCE_STAYS_IN_OUTBOUND_ADAPTERS =
+            noClasses()
+                    .that()
+                    .resideOutsideOfPackages("..adapter.out..", "com.minidoodle.jooq..")
+                    .should()
+                    .dependOnClassesThat()
+                    .resideInAnyPackage("org.jooq..", "com.minidoodle.jooq..")
+                    .because("tables are owned by the outbound persistence adapters");
+
+    /**
      * R6 - the context's packages form no dependency cycle.
      *
      * <p>The slice pattern deliberately starts at the context package and uses {@code (**)} so that

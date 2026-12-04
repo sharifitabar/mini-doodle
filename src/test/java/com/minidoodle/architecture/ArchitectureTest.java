@@ -40,6 +40,10 @@ class ArchitectureTest {
             ArchitectureRules.SHARED_DOES_NOT_DEPEND_ON_APPLICATION_OR_ADAPTERS;
 
     @ArchTest
+    static final ArchRule PERSISTENCE_STAYS_IN_OUTBOUND_ADAPTERS =
+            ArchitectureRules.PERSISTENCE_STAYS_IN_OUTBOUND_ADAPTERS;
+
+    @ArchTest
     static final ArchRule THE_CONTEXT_HAS_NO_PACKAGE_CYCLES =
             ArchitectureRules.THE_CONTEXT_HAS_NO_PACKAGE_CYCLES;
 
